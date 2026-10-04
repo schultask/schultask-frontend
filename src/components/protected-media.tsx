@@ -51,7 +51,7 @@ export function ProtectedMedia({
   }
 
   if (!objectUrl) {
-    return <div className={cn("animate-pulse rounded-lg bg-muted", className ?? "h-48 w-full")} />;
+    return <div className={cn("skeleton rounded-lg", className ?? "h-48 w-full")} />;
   }
 
   return type === "image" ? (

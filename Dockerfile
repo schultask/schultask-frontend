@@ -11,7 +11,7 @@ COPY . .
 # not just at container runtime, since Next.js inlines NEXT_PUBLIC_* vars.
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
-RUN npm run build
+RUN npm run build && npm run check:landing
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production

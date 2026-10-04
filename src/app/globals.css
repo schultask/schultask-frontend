@@ -1,78 +1,118 @@
 @import "tailwindcss";
 
-/* Dark mode follows the OS preference (no manual toggle in this app) —
-   Tailwind v4's default dark: variant already matches prefers-color-scheme,
-   so no @custom-variant override is needed here. */
+/* Manual light/dark toggle (see components/theme-toggle.tsx), not OS
+   prefers-color-scheme — the toggle sets/removes `.dark` on <html> (see the
+   inline anti-flash script in app/layout.tsx), so `dark:` utilities need to
+   key off that class instead of Tailwind v4's media-query default. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --radius: 0.625rem;
 
-  --background: #f7f7f5;
-  --foreground: #12141c;
+  --background: #f6f6fb;
+  --foreground: #16161f;
 
   --card: #ffffff;
-  --card-foreground: #12141c;
+  --card-foreground: #16161f;
   --popover: #ffffff;
-  --popover-foreground: #12141c;
+  --popover-foreground: #16161f;
 
-  --primary: #6d5ef5;
+  --primary: #4f47e5;
   --primary-foreground: #ffffff;
-  --secondary: #eeeeec;
-  --secondary-foreground: #12141c;
-  --muted: #eeeeec;
+  --secondary: #f0f0f8;
+  --secondary-foreground: #16161f;
+  --muted: #f0f0f8;
   --muted-foreground: #6b6f7a;
-  --accent: #eeeeec;
-  --accent-foreground: #12141c;
+  --accent: #f0f0f8;
+  --accent-foreground: #16161f;
   --destructive: #c23b41;
   --destructive-foreground: #ffffff;
 
   --success: #1a8f57;
   --warning: #a8690f;
 
-  --border: #e3e3e0;
-  --input: #e3e3e0;
-  --ring: #6d5ef5;
+  /* Soft tinted surfaces from the Figma file (color/*-tint): active nav pill,
+     hosting note, success/error button states, status chips. Use these
+     instead of `bg-primary/10`-style opacity guesses. */
+  --primary-tint: #e6e5fb;
+  --success-tint: #dfefe7;
+  --warning-tint: #f3eadd;
+  --destructive-tint: #f6e4e4;
 
-  --chart-1: #6d5ef5;
-  --chart-2: #1a8f57;
-  --chart-3: #a8690f;
-  --chart-4: #d94a4a;
-  --chart-5: #1a92a8;
+  --border: #e5e5f0;
+  --input: #e5e5f0;
+  --ring: #4f47e5;
+
+  /* Brand gradient (auth side panel, 404/500 icon tile). The same in light
+     and dark: it is brand art, not a themed surface. */
+  --brand-from: #6860ee;
+  --brand-to: #302aa0;
+
+  /* chart-1/2 double as the brand pair (primary/amber accent) everywhere
+     they're read — analytics charts (dau-chart, completion-chart) and
+     CourseCover's deterministic per-course covers alike. chart-3..5 are
+     decorative variety for covers, not tied to brand. */
+  --chart-1: #4f47e5;
+  --chart-2: #d98b2e;
+  --chart-3: #d98b6b;
+  --chart-4: #4fa1a6;
+  --chart-5: #a8728a;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0f;
-    --foreground: #f2f2f5;
+.dark {
+  --background: #0a0a0f;
+  --foreground: #f2f2f5;
 
-    --card: #131620;
-    --card-foreground: #f2f2f5;
-    --popover: #131620;
-    --popover-foreground: #f2f2f5;
+  --card: #131620;
+  --card-foreground: #f2f2f5;
+  --popover: #131620;
+  --popover-foreground: #f2f2f5;
 
-    --primary: #8577ff;
-    --primary-foreground: #0a0a0f;
-    --secondary: #1b1e29;
-    --secondary-foreground: #f2f2f5;
-    --muted: #1b1e29;
-    --muted-foreground: #9497a6;
-    --accent: #1b1e29;
-    --accent-foreground: #f2f2f5;
-    --destructive: #f2545b;
-    --destructive-foreground: #0a0a0f;
+  --primary: #8b84f0;
+  --primary-foreground: #0a0a0f;
+  --secondary: #1b1e29;
+  --secondary-foreground: #f2f2f5;
+  --muted: #1b1e29;
+  --muted-foreground: #9497a6;
+  --accent: #1b1e29;
+  --accent-foreground: #f2f2f5;
+  --destructive: #f2545b;
+  --destructive-foreground: #0a0a0f;
 
-    --success: #2fd98c;
-    --warning: #f5b84c;
+  --success: #2fd98c;
+  --warning: #f5b84c;
 
-    --border: #22252f;
-    --input: #22252f;
-    --ring: #8577ff;
+  --primary-tint: #262841;
+  --success-tint: #173531;
+  --warning-tint: #373027;
+  --destructive-tint: #372029;
 
-    --chart-1: #8577ff;
-    --chart-2: #2fd98c;
-    --chart-3: #f5b84c;
-    --chart-4: #ff6b6b;
-    --chart-5: #22b8cf;
+  --border: #22252f;
+  --input: #22252f;
+  --ring: #8b84f0;
+
+  --chart-1: #8b84f0;
+  --chart-2: #f5b84c;
+  --chart-3: #e8a184;
+  --chart-4: #6bc4c9;
+  --chart-5: #c592ac;
+}
+
+/* Tailwind v4's preflight defaults every bare `border` utility's color to
+   `currentColor`, not the theme's border token. shadcn's own components
+   (Card, and others) use plain `border` with no color suffix, so their
+   border silently rendered as whatever text color that element had —
+   `text-card-foreground` for Card, i.e. near-white in dark mode. Explicit
+   color utilities (`border-border`, `border-t border-border`, etc., used
+   directly in app code) are unaffected and still override this via layer
+   order (utilities > base). */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--border, currentColor);
   }
 }
 
@@ -103,6 +143,11 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
 
+  --color-primary-tint: var(--primary-tint);
+  --color-success-tint: var(--success-tint);
+  --color-warning-tint: var(--warning-tint);
+  --color-destructive-tint: var(--destructive-tint);
+
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -113,8 +158,8 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  --font-display: var(--font-display);
-  --font-body: var(--font-body);
+  --font-display: var(--font-poppins);
+  --font-body: var(--font-poppins);
   --font-logo: var(--font-logo);
 }
 
@@ -122,4 +167,119 @@ body {
   font-family: var(--font-body), Arial, Helvetica, sans-serif;
   background: var(--color-background);
   color: var(--color-foreground);
+}
+
+/* Shimmer skeleton (per the referenced loading-skeleton design) — replaces
+   Tailwind's default `animate-pulse` everywhere in the app. `animate-pulse`
+   fades each block's opacity on its own independent timer, so a screen with
+   several skeleton blocks reads as flickering out of sync ("divs doing
+   accident") rather than one coherent loading state. This instead animates
+   a single gradient's position — every `.skeleton` element uses the exact
+   same duration/easing/no-delay, so they all move in lockstep and read as
+   one wave passing over the page, closer to the Figma reference's traveling
+   highlight than independent per-element pulsing. */
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.skeleton {
+  background-color: var(--muted);
+  background-image: linear-gradient(
+    100deg,
+    transparent 25%,
+    color-mix(in srgb, var(--foreground) 8%, transparent) 50%,
+    transparent 75%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-shimmer 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    background-image: none;
+    animation: none;
+  }
+}
+
+/* Skeleton to content hand-over (see components/page-frame.tsx, <Reveal>). Opacity only, never a
+   transform, so nothing moves while it plays. `backwards` (not `both`) keeps the finished element free
+   of an animation, so it does not stay a stacking context and sticky children keep working. */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes reveal-out {
+  to {
+    opacity: 0;
+  }
+}
+.reveal-in {
+  animation: reveal-in 280ms ease-out backwards;
+}
+.reveal-out {
+  animation: reveal-out 200ms ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-in,
+  .reveal-out {
+    animation: none;
+  }
+  .reveal-out {
+    opacity: 0;
+  }
+}
+
+/* Shared by the rich-text editor surface and every place lesson text bodies
+   are rendered (learner player, admin preview) — kept as plain CSS rather
+   than pulling in @tailwindcss/typography for a handful of tags. */
+.rich-content h2 {
+  margin: 1em 0 0.4em;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+.rich-content p {
+  margin: 0.5em 0;
+}
+.rich-content ul,
+.rich-content ol {
+  margin: 0.5em 0;
+  padding-left: 1.4em;
+}
+.rich-content ul {
+  list-style: disc;
+}
+.rich-content ol {
+  list-style: decimal;
+}
+.rich-content blockquote {
+  margin: 0.5em 0;
+  padding-left: 0.9em;
+  border-left: 2px solid var(--color-border);
+  color: var(--color-muted-foreground);
+}
+.rich-content a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rich-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--color-muted-foreground);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Smooth scrolling for the landing page's in-page links (nav, "See how it works"). Scoped to the
+   page that has [data-landing] so app navigation keeps its normal jump, and off for people who
+   ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-landing]) {
+    scroll-behavior: smooth;
+  }
 }

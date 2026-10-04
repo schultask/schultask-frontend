@@ -1,10 +1,11 @@
 "use client";
 
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { WeeklyActivityPoint } from "@/types/shared";
 
 const AXIS_TICK = { fill: "var(--foreground)", fillOpacity: 0.6, fontSize: 12 };
 
-export function DauChart({ data }: { data: { date: string; count: number }[] }) {
+export function DauChart({ data }: { data: WeeklyActivityPoint[] }) {
   // Recharts draws no line at all for a single point (a line needs two
   // ends) — on a fresh dev instance the rollup has usually only run once,
   // so this isn't an edge case worth ignoring.

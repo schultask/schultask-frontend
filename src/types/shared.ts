@@ -23,11 +23,15 @@ export type AuthUser = {
   userRoles: { role: { name: string } }[];
 };
 
+// Shared by AnalyticsOrgOverview.dau (org-wide) and GET /analytics/me/weekly-activity
+// (per-learner) — same {date, count} shape either way.
+export type WeeklyActivityPoint = { date: string; count: number };
+
 export type AnalyticsOrgOverview = {
   activeLearners: number;
   completionRate: number;
   coursesInProgress: number;
-  dau: { date: string; count: number }[];
+  dau: WeeklyActivityPoint[];
   courseCompletion: {
     courseId: string;
     title: string;
@@ -35,6 +39,37 @@ export type AnalyticsOrgOverview = {
     completedCount: number;
     avgProgressPct: number;
   }[];
+};
+
+// A real, ownership-derived ranking (overdue compliance assignments) — not
+// a points/streak leaderboard, which nothing in this schema tracks.
+export type NeedsAttentionRow = {
+  userId: string;
+  userName: string;
+  courseId: string;
+  courseTitle: string;
+  dueDate: string;
+  daysOverdue: number;
+  progressPct: number;
+  status: EnrollmentStatus;
+};
+
+// Mock/demo data only (src/mocks/gamification.mock.json) — no backend endpoint exists yet.
+// Raw inputs only: rank/level/points-to-next-level are derived client-side
+// (src/lib/gamification-levels.ts), not carried on these types.
+export type LeaderboardEntry = {
+  userId: string;
+  userName: string;
+  points: number;
+};
+
+export type BadgeIconKey = "check" | "zap" | "target" | "star" | "award" | "medal";
+
+export type GamificationBadge = {
+  id: string;
+  label: string;
+  icon: BadgeIconKey;
+  unlocked: boolean;
 };
 
 export type CourseStatsPoint = {
@@ -49,35 +84,55 @@ export type AuthTokens = {
   refreshToken: string;
 };
 
-export type Lesson = {
+// A lesson's actual content — a lesson holds an ordered list of these, so it
+// can mix multiple content types (some text, then an image, then a quiz)
+// instead of being pinned to exactly one.
+export type LessonBlock = {
   id: string;
-  moduleId: string;
-  title: string;
-  contentType: LessonContentType;
+  lessonId: string;
+  type: LessonContentType;
   contentUrl: string | null;
   // MinIO object key for an uploaded image/video, set once content has been
-  // uploaded via POST /modules/:moduleId/lessons/:lessonId/content. Null for
-  // text/quiz lessons and for video/file lessons that only carry an external
-  // contentUrl.
+  // uploaded via POST .../blocks/:blockId/content. Null for text/quiz blocks
+  // and for video/file blocks that only carry an external contentUrl.
   contentKey: string | null;
   contentJson: unknown;
   sortOrder: number;
 };
 
-// Stored in Lesson.contentJson when contentType is "quiz". The learner-facing
-// GET /enrollments/:id/course strips correctOptionId server-side — the admin
-// builder's GET /courses/:id still returns it, so QuizQuestion carries the
-// optional field rather than two separate types.
+export type Lesson = {
+  id: string;
+  moduleId: string;
+  title: string;
+  sortOrder: number;
+  blocks: LessonBlock[];
+};
+
+// Stored in LessonBlock.contentJson when type is "quiz". The learner-facing
+// GET /enrollments/:id/course strips correctOptionId/correctOptionIds
+// server-side — the admin builder's GET /courses/:id still returns them, so
+// QuizQuestion carries the optional fields rather than two separate types.
+// `type` defaults to "single" when absent, so quiz data written before
+// multi-select existed keeps behaving exactly as it did.
 export type QuizOption = { id: string; text: string };
+export type QuizQuestionType = "single" | "multiple";
 export type QuizQuestion = {
   id: string;
   prompt: string;
   options: QuizOption[];
+  type?: QuizQuestionType;
   correctOptionId?: string;
+  correctOptionIds?: string[];
 };
-export type QuizContent = { questions: QuizQuestion[] };
+export type QuizContent = { questions: QuizQuestion[]; passingScorePct?: number };
 
-export type QuizSubmitResult = { scorePct: number; correctCount: number; totalCount: number };
+export type QuizAnswer = string | string[];
+export type QuizSubmitResult = {
+  scorePct: number;
+  correctCount: number;
+  totalCount: number;
+  passed: boolean;
+};
 
 export type CourseModule = {
   id: string;
@@ -98,6 +153,25 @@ export type Course = {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+};
+
+// Matches GET /assignments/me's real Prisma include
+// (assignmentTarget.findMany({ include: { assignment: { include: { course: true } } } })) —
+// real data, previously fetched nowhere on the frontend.
+export type Assignment = {
+  id: string;
+  orgId: string;
+  courseId: string;
+  dueDate: string | null;
+  createdBy: string;
+  createdAt: string;
+  course: Course;
+};
+
+export type AssignmentTarget = {
+  assignmentId: string;
+  userId: string;
+  assignment: Assignment;
 };
 
 export type Enrollment = {

@@ -28,6 +28,9 @@ const buttonVariants = cva(
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8",
         "icon-lg": "size-10",
+        // Landing-page buttons (Figma 112:15 / 112:27): 10px radius, 22px side padding, 15px text.
+        cta: "h-[50px] rounded-[10px] px-[22px] text-[15px]",
+        "cta-sm": "h-[43px] rounded-[10px] px-[22px] text-[15px]",
       },
     },
     defaultVariants: {

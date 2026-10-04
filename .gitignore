@@ -6,6 +6,7 @@
 
 # next.js
 /.next/
+/.next-*/
 /out/
 
 # production
@@ -33,3 +34,6 @@ next-env.d.ts
 # harness / agent-generated
 .claude/
 CLAUDE.local.md
+
+*storybook.log
+storybook-static

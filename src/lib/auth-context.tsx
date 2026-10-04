@@ -3,12 +3,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { AuthTokens, AuthUser } from "@/types/shared";
 import { ApiError, apiFetchBlob, apiRequest, apiUpload } from "./api";
+import { REFRESH_TOKEN_KEY } from "./session-key";
 
 // Access token lives only in memory (a ref, not localStorage) — the
 // tradeoff PROGRESS.md documents: it dies on refresh, which is why the
 // refresh token is the thing persisted, and every mount does one silent
 // refresh to re-establish a session before anything protected renders.
-const REFRESH_TOKEN_KEY = "schultask.refreshToken";
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -20,6 +20,8 @@ type AuthContextValue = {
   login: (email: string, password: string) => Promise<void>;
   signup: (input: SignupInput) => Promise<void>;
   logout: () => Promise<void>;
+  // Used by flows that end in tokens without a password login: accepting an invite, resetting a password.
+  startSession: (tokens: AuthTokens) => Promise<void>;
   authFetch: <T>(path: string, options?: { method?: string; body?: unknown }) => Promise<T>;
   authUpload: <T>(path: string, file: File) => Promise<T>;
   authFetchBlob: (path: string) => Promise<Blob>;
@@ -138,7 +140,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={{ status, user, login, signup, logout, authFetch, authUpload, authFetchBlob }}>
+    <AuthContext.Provider
+      value={{ status, user, login, signup, logout, startSession: applySession, authFetch, authUpload, authFetchBlob }}
+    >
       {children}
     </AuthContext.Provider>
   );

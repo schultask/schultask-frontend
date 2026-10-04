@@ -1,32 +1,55 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
+// Machine-readable extras the server may add to an error body (see ApiErrorBody in types/proposed.ts).
+// The UI switches on these, never on `message`.
+export type ApiErrorDetails = { code?: string; attemptsLeft?: number; retryAfterSeconds?: number };
+
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public details: ApiErrorDetails = {},
   ) {
     super(message);
   }
 }
 
-async function parseErrorMessage(res: Response): Promise<string> {
+async function parseError(res: Response): Promise<{ message: string; details: ApiErrorDetails }> {
   try {
     const body: unknown = await res.json();
-    if (body && typeof body === "object" && "message" in body) {
-      const message = (body as { message: unknown }).message;
-      if (Array.isArray(message)) return message.join(", ");
-      if (typeof message === "string") return message;
+    if (body && typeof body === "object") {
+      const record = body as Record<string, unknown>;
+      const details: ApiErrorDetails = {};
+      if (typeof record.code === "string") details.code = record.code;
+      if (typeof record.attemptsLeft === "number") details.attemptsLeft = record.attemptsLeft;
+      if (typeof record.retryAfterSeconds === "number") details.retryAfterSeconds = record.retryAfterSeconds;
+      const message = record.message;
+      if (Array.isArray(message)) return { message: message.join(", "), details };
+      if (typeof message === "string") return { message, details };
+      return { message: res.statusText || "Request failed", details };
     }
   } catch {
     // response wasn't JSON — fall through to statusText
   }
-  return res.statusText || "Request failed";
+  return { message: res.statusText || "Request failed", details: {} };
+}
+
+async function errorFrom(res: Response): Promise<ApiError> {
+  const { message, details } = await parseError(res);
+  return new ApiError(res.status, message, details);
 }
 
 export async function apiRequest<T>(
   path: string,
   options: { method?: string; body?: unknown; token?: string | null } = {},
 ): Promise<T> {
+  // Track A of the UI renewal (PLAN.md §11.4): answer from typed fixtures instead of the network.
+  // The flag is replaced at build time, so the adapter is dropped from production bundles when it is off.
+  if (process.env.NEXT_PUBLIC_USE_MOCKS === "1") {
+    const { mockRequest } = await import("@/mocks/adapter");
+    return mockRequest<T>(options.method ?? "GET", path, options.body);
+  }
+
   const res = await fetch(`${API_BASE}${path}`, {
     method: options.method ?? "GET",
     headers: {
@@ -37,7 +60,7 @@ export async function apiRequest<T>(
   });
 
   if (res.status === 204) return undefined as T;
-  if (!res.ok) throw new ApiError(res.status, await parseErrorMessage(res));
+  if (!res.ok) throw await errorFrom(res);
   return res.json() as Promise<T>;
 }
 
@@ -45,6 +68,10 @@ export async function apiRequest<T>(
 // carry a File. No Content-Type header here on purpose: the browser sets
 // the multipart boundary itself when the body is a FormData.
 export async function apiUpload<T>(path: string, file: File, token?: string | null): Promise<T> {
+  if (process.env.NEXT_PUBLIC_USE_MOCKS === "1") {
+    const { mockRequest } = await import("@/mocks/adapter");
+    return mockRequest<T>("POST", path, { fileName: file.name, size: file.size });
+  }
   const form = new FormData();
   form.append("file", file);
   const res = await fetch(`${API_BASE}${path}`, {
@@ -52,7 +79,7 @@ export async function apiUpload<T>(path: string, file: File, token?: string | nu
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: form,
   });
-  if (!res.ok) throw new ApiError(res.status, await parseErrorMessage(res));
+  if (!res.ok) throw await errorFrom(res);
   return res.json() as Promise<T>;
 }
 
@@ -63,6 +90,6 @@ export async function apiFetchBlob(path: string, token?: string | null): Promise
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
-  if (!res.ok) throw new ApiError(res.status, await parseErrorMessage(res));
+  if (!res.ok) throw await errorFrom(res);
   return res.blob();
 }
