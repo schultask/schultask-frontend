@@ -466,12 +466,7 @@ function BuilderContent({ courseId }: { courseId: string }) {
 
           <Card>
             <CardHeader>
-              <div className="flex items-center gap-2">
-                <CardTitle>AI Course Studio</CardTitle>
-                <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">
-                  Beta
-                </Badge>
-              </div>
+              <CardTitle>AI Course Studio</CardTitle>
               <CardDescription>
                 Edit this course in AI Course Studio: outline, lesson text, an AI assistant, quality checks and
                 publishing in one place.

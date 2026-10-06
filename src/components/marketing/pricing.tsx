@@ -1,14 +1,16 @@
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Container, SectionHead } from "./section-head";
+import { SectionHead } from "./section-head";
+import { Reveal } from "./reveal";
+import { d } from "./mockups/mock-ui";
 import { DEMO_HREF } from "./constants";
 import type { Content } from "./content";
 
 export function Pricing({ t }: { t: Content["pricing"] }) {
   return (
     <section id="pricing" className="scroll-mt-16 py-12 md:py-24">
-      <Container className="flex flex-col items-center gap-10 md:gap-14">
+      <Reveal container className="flex flex-col items-center gap-10 md:gap-14">
         <SectionHead
           chip={t.chip}
           title={t.title}
@@ -18,8 +20,9 @@ export function Pricing({ t }: { t: Content["pricing"] }) {
           {t.plans.map((plan, i) => (
             <div
               key={plan.name}
+              style={d(i + 1)}
               className={cn(
-                "flex flex-col items-start gap-5 rounded-[20px] bg-card p-8",
+                "rv flex flex-col items-start gap-5 rounded-[20px] bg-card p-8",
                 i === 1
                   ? "border-2 border-primary shadow-[0_20px_20px_rgba(51,46,128,0.16)]"
                   : "border border-border",
@@ -58,10 +61,10 @@ export function Pricing({ t }: { t: Content["pricing"] }) {
             </div>
           ))}
         </div>
-        <p className="text-center text-[13px] text-muted-foreground">
+        <p style={d(4)} className="rv text-center text-[13px] text-muted-foreground">
           {t.note}
         </p>
-      </Container>
+      </Reveal>
     </section>
   );
 }

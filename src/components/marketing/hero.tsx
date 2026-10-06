@@ -1,9 +1,11 @@
-import Image from "next/image";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Chip, Container } from "./section-head";
 import { DEMO_HREF } from "./constants";
+import { d } from "./mockups/mock-ui";
 import type { Content } from "./content";
+import { AiAuthorChat } from "./mockups/ai-author-chat";
+import { WelcomeScreen } from "./mockups/welcome-screen";
 
 // Phone-only stand-in for the product shot (Figma 114:172): the notes say small screens get
 // the learner card and no screenshots.
@@ -34,17 +36,17 @@ export function Hero({ t }: { t: Content["hero"] }) {
         className="pointer-events-none absolute -top-[260px] left-1/2 hidden h-[800px] w-[1280px] -translate-x-1/2 bg-[url(/marketing/glow.svg)] bg-no-repeat md:block"
       />
       <Container className="relative flex flex-col items-start gap-5 py-10 md:items-center md:gap-7 md:py-[72px]">
-        <Chip>
+        <Chip className="rv-load" style={d(0)}>
           <ShieldCheck className="size-3.5" aria-hidden />
           {t.chip}
         </Chip>
-        <h1 className="text-[36px] leading-11 font-semibold text-foreground md:max-w-[860px] md:text-center md:text-[60px] md:leading-[68px]">
+        <h1 style={d(1)} className="rv-load text-[36px] leading-11 font-semibold text-foreground md:max-w-[860px] md:text-center md:text-[60px] md:leading-[68px]">
           {t.title}
         </h1>
-        <p className="text-base leading-[25px] text-muted-foreground md:max-w-[700px] md:text-center md:text-[19px] md:leading-[30px]">
+        <p style={d(2)} className="rv-load text-base leading-[25px] text-muted-foreground md:max-w-[700px] md:text-center md:text-[19px] md:leading-[30px]">
           {t.body}
         </p>
-        <div className="flex w-full flex-col gap-3.5 md:w-auto md:flex-row">
+        <div style={d(3)} className="rv-load flex w-full flex-col gap-3.5 md:w-auto md:flex-row">
           <Button asChild size="cta">
             <a href={DEMO_HREF}>
               {t.primary}
@@ -55,22 +57,15 @@ export function Hero({ t }: { t: Content["hero"] }) {
             <a href="#product">{t.secondary}</a>
           </Button>
         </div>
-        <p className="text-[13px] leading-5 text-muted-foreground md:text-sm">
+        <p style={d(4)} className="rv-load text-[13px] leading-5 text-muted-foreground md:text-sm">
           {t.note}
         </p>
         <LearnerCardMock t={t.mock} />
-        <div className="hidden w-full max-w-[1040px] py-6 md:block">
-          {/* Replaced with a real capture after the build (Figma notes). Until then, the app design. */}
-          <Image
-            src="/marketing/hero.webp"
-            alt={t.shotAlt}
-            width={1040}
-            height={560}
-            priority
-            quality={90}
-            sizes="(min-width: 1120px) 1040px, 92vw"
-            className="h-auto w-full rounded-2xl border border-border shadow-[0_24px_60px_-12px_rgba(51,46,128,0.18)]"
-          />
+        {/* Live markup of the real learner dashboard (Figma 50:1448). The AI author chat floats over its
+            bottom-left corner and hangs a little below it. */}
+        <div className="relative hidden w-full max-w-[1120px] pt-6 pb-36 md:block">
+          <WelcomeScreen label={t.shotAlt} />
+          <AiAuthorChat label={t.chatAlt} className="absolute bottom-0 left-0 w-[31%] min-w-[300px] -translate-x-3 lg:-translate-x-6" />
         </div>
       </Container>
     </section>

@@ -131,7 +131,6 @@ export function StudioHomeScreen() {
       <StudioHeader
         title="AI Course Studio"
         trail={[{ label: "AI Course Studio" }]}
-        chip="Beta"
         right={
           <a href="#drafts" className={outlineBtn}>
             <FileText className="size-4" aria-hidden /> My drafts

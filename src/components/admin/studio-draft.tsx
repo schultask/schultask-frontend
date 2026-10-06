@@ -88,7 +88,6 @@ export function StudioDraftScreen({ courseId, jobId, title }: { courseId: string
       <StudioHeader
         title="AI Course Studio"
         trail={[{ label: title ?? "New course" }, { label: "AI Course Studio" }]}
-        chip="Beta"
         right={
           <button type="button" onClick={cancel} className={outlineBtn}>
             <X className="size-4" aria-hidden /> Cancel

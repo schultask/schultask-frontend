@@ -124,7 +124,11 @@ export default function LoginPage() {
           labels={{ idle: "Sign in", loading: "Signing in…", success: "Signed in" }}
           className="w-full"
         />
-        <p className="text-xs text-muted-foreground">or</p>
+        <div className="flex items-center gap-3 text-xs text-muted-foreground" role="separator">
+          <span className="h-px flex-1 bg-border" />
+          or
+          <span className="h-px flex-1 bg-border" />
+        </div>
         <StateButton
           size="sm"
           state={linkAction.state}

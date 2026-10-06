@@ -283,3 +283,127 @@ body {
     scroll-behavior: smooth;
   }
 }
+
+/* Landing-page product mockups (components/marketing/mockups). They are live markup, not
+   screenshots, so they follow the theme and stay sharp. A <MockStage> sets [data-live] once it
+   scrolls into view; the .mk-* classes below play their entrance then. Nothing is hidden unless
+   scripting is on and motion is allowed, so no-JS and reduced-motion visitors see the final state. */
+@keyframes mk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes mk-window {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+}
+@keyframes mk-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes mk-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes mk-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mk-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+}
+@keyframes mk-pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@keyframes mk-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-stage[data-live] .mk-rise {
+    animation: mk-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 80ms + 250ms);
+  }
+  .mk-stage[data-live] .mk-window {
+    animation: mk-window 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .mk-stage[data-live] .mk-grow {
+    animation: mk-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 80ms + 450ms);
+  }
+  .mk-stage[data-live] .mk-draw {
+    animation: mk-draw 1.4s ease-out backwards;
+    animation-delay: 300ms;
+  }
+  .mk-stage[data-live] .mk-fade {
+    animation: mk-fade 0.8s ease-out backwards;
+    animation-delay: 900ms;
+  }
+  .mk-stage[data-live] .mk-pop {
+    animation: mk-pop 0.45s ease-out backwards;
+    animation-delay: calc(var(--i, 0) * 90ms + 400ms);
+  }
+  .mk-pulse {
+    animation: mk-pulse 2s ease-out infinite;
+  }
+  .mk-blink {
+    animation: mk-blink 1s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * 160ms);
+  }
+  /* Chat items animate when they mount, whatever the stage state. */
+  .mk-enter {
+    animation: mk-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .mk-stage:not([data-live]) :is(.mk-window, .mk-rise, .mk-fade, .mk-pop),
+  .mk-hold {
+    opacity: 0;
+  }
+  .mk-stage:not([data-live]) .mk-grow {
+    transform: scaleX(0);
+  }
+  .mk-stage:not([data-live]) .mk-draw {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Stagger scroll reveal for the landing sections. <Reveal> (components/marketing/reveal.tsx) sets
+   [data-live] on .rv-stage once it scrolls into view and each .rv child fades up in turn, ordered
+   by --i. .rv-load does the same on page load with CSS only, for the hero text above the fold, so
+   the headline never waits for scripts. Same rules as the mockups: nothing is hidden without
+   scripting, and reduced motion skips it all. */
+@media (prefers-reduced-motion: no-preference) {
+  .rv-stage[data-live] .rv {
+    animation: mk-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+  .rv-load {
+    animation: mk-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .rv-stage:not([data-live]) .rv {
+    opacity: 0;
+  }
+}

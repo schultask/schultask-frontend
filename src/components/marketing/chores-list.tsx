@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { d } from "./mockups/mock-ui";
 import type { Content } from "./content";
 
 // Desktop: one chore is open at a time. Hovering (or focusing, or tapping) another one closes the open
@@ -16,7 +17,7 @@ export function ChoresList({ items }: { items: Content["chores"]["items"] }) {
       {items.map((c, i) => {
         const open = i === active;
         return (
-          <li key={c.title} className="border-t border-border" onMouseEnter={() => setActive(i)}>
+          <li key={c.title} style={d(i + 2)} className="rv border-t border-border" onMouseEnter={() => setActive(i)}>
             <div className="flex gap-5 py-[18px] md:py-5">
               <span
                 className={cn(

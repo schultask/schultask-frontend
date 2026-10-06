@@ -1,14 +1,15 @@
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Container } from "./section-head";
+import { Reveal } from "./reveal";
+import { d } from "./mockups/mock-ui";
 import { DEMO_HREF } from "./constants";
 import type { Content } from "./content";
 
 export function FinalCta({ t }: { t: Content["cta"] }) {
   return (
     <section id="demo" className="scroll-mt-16 py-12 md:py-24">
-      <Container>
-        <div className="relative mx-auto flex max-w-[1120px] flex-col items-center gap-5 overflow-hidden rounded-[28px] bg-[linear-gradient(160deg,var(--brand-from)_0%,var(--brand-to)_71.429%)] px-6 py-12 text-center md:px-16 md:py-[72px]">
+      <Reveal container>
+        <div style={d(0)} className="rv relative mx-auto flex max-w-[1120px] flex-col items-center gap-5 overflow-hidden rounded-[28px] bg-[linear-gradient(160deg,var(--brand-from)_0%,var(--brand-to)_71.429%)] px-6 py-12 text-center md:px-16 md:py-[72px]">
           <div
             aria-hidden
             className="pointer-events-none absolute -top-40 right-0 hidden size-[420px] bg-[url(/marketing/cta-ellipse.svg)] md:block"
@@ -36,7 +37,7 @@ export function FinalCta({ t }: { t: Content["cta"] }) {
             </Button>
           </div>
         </div>
-      </Container>
+      </Reveal>
     </section>
   );
 }

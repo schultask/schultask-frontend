@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils";
 
-export function Chip({ children, className }: { children: React.ReactNode; className?: string }) {
+export function Chip({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
     <span
+      style={style}
       className={cn(
         "inline-flex items-center gap-2 rounded-full bg-primary-tint px-3.5 py-[7px] text-[13px] font-medium text-primary",
         className,
@@ -23,7 +24,7 @@ export function SectionHead({
   sub?: string;
 }) {
   return (
-    <div className="mx-auto flex max-w-[780px] flex-col items-center gap-3.5 text-center">
+    <div className="rv mx-auto flex max-w-[780px] flex-col items-center gap-3.5 text-center">
       {chip && <Chip>{chip}</Chip>}
       <h2 className="text-[28px] leading-9 font-semibold text-foreground md:text-[40px] md:leading-12">{title}</h2>
       {sub && (
@@ -34,8 +35,9 @@ export function SectionHead({
 }
 
 // 1120 px content column on desktop (Figma 160 px side margins at 1440), 20 px gutters on phones.
+export const CONTAINER = "mx-auto w-full max-w-[1120px] px-5 md:px-8 xl:px-0";
 export function Container({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("mx-auto w-full max-w-[1120px] px-5 md:px-8 xl:px-0", className)} {...props} />;
+  return <div className={cn(CONTAINER, className)} {...props} />;
 }
 
 // Small uppercase label above the left-aligned section headings (How it works, Chores, Security).

@@ -30,6 +30,7 @@ const en = {
     primary: "Book a demo",
     secondary: "See how it works",
     note: "Free pilot for one team · Your SCORM and H5P courses work as they are",
+    chatAlt: "A chat in which the AI course author turns a data protection policy into a draft course with three modules and a quiz",
     shotAlt: "The Schultask learner dashboard: a course to continue, the weekly goal, and courses assigned to you",
     mock: {
       eyebrow: "CONTINUE LEARNING",
@@ -237,6 +238,8 @@ const de: Content = {
     primary: "Demo buchen",
     secondary: "So funktioniert es",
     note: "Kostenloser Pilot für ein Team · Ihre SCORM- und H5P-Kurse laufen unverändert",
+    chatAlt:
+      "Ein Chat, in dem die KI aus einer Datenschutzrichtlinie einen Kursentwurf mit drei Modulen und einem Quiz erstellt (Oberfläche auf Englisch)",
     shotAlt:
       "Das Schultask-Dashboard für Lernende: ein Kurs zum Weitermachen, das Wochenziel und zugewiesene Kurse (Oberfläche auf Englisch)",
     mock: {
