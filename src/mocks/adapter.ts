@@ -2,7 +2,8 @@
 //
 // On only when NEXT_PUBLIC_USE_MOCKS=1 (see lib/api.ts). It sits at the same layer as fetch(), so pages,
 // auth-context and the 401-refresh logic run unchanged; nothing in a page knows it is talking to a mock.
-// When a backend endpoint ships (Track B), delete its line below and the page keeps working.
+// Development only (see apiRequest). With NEXT_PUBLIC_USE_MOCKS unset the real backend answers instead;
+// these fixtures stay as the design's reference states (empty, error, expired, ...).
 //
 // Two URL switches, read from the page's own address bar so any state can be opened by link:
 //   ?mock=<scenario>   picks an alternate fixture (empty, error, expired, blocked, …) — see each route
@@ -10,8 +11,14 @@
 //   ?mock=slow         every answer takes 4 s, to look at loading states
 // A request with no mock registered is sent to the real backend (see apiRequest).
 import { ApiError, type ApiErrorDetails } from "@/lib/api";
+import * as auth from "./auth";
+import * as profile from "./profile";
+import * as learner from "./learner";
+import * as certs from "./certificates";
+import * as board from "./leaderboard";
 import * as adminDash from "./admin-dashboard";
 import * as analytics from "./analytics";
+import * as people from "./people";
 import * as catalog from "./catalog";
 import * as studio from "./studio";
 import * as settings from "./settings";
@@ -51,7 +58,65 @@ export function currentMockUser(): "admin" | "learner" {
   }
 }
 
+const COMMON_PASSWORDS = ["password123", "12345678910", "qwertyuiop"];
+
 const ROUTES: [method: string, pattern: string, handler: Handler][] = [
+  // ── auth (auth.ts) ──
+  ["POST", "/auth/login", ({ scenario }) => {
+    if (scenario === "wrong-password") fail(401, auth.loginWrongPassword.message, { code: auth.loginWrongPassword.code, attemptsLeft: auth.loginWrongPassword.attemptsLeft });
+    if (scenario === "locked") fail(429, auth.loginLockedOut.message, { code: auth.loginLockedOut.code, retryAfterSeconds: auth.loginLockedOut.retryAfterSeconds });
+    return auth.authTokens;
+  }],
+  ["POST", "/auth/signup", () => auth.authTokens],
+  ["POST", "/auth/refresh", () => auth.authTokens],
+  ["POST", "/auth/logout", () => undefined],
+  ["GET", "/auth/me", () => (currentMockUser() === "admin" ? auth.authMeAdmin : auth.authMeLearner)],
+  ["POST", "/auth/magic-link", () => auth.magicLinkSent],
+  ["POST", "/auth/forgot", () => auth.forgotPasswordSent],
+  ["GET", "/auth/reset/:token", ({ scenario }) => (scenario === "expired" ? fail(410, auth.resetTokenGone.message) : auth.resetTokenValid)],
+  ["POST", "/auth/reset", () => auth.authTokens],
+  ["POST", "/auth/password-check", ({ body }) => {
+    const pw = String(body?.password ?? "");
+    if (pw.length < 10) return { ok: false, reason: "too_short" };
+    return COMMON_PASSWORDS.includes(pw) ? auth.passwordCheckTooCommon : auth.passwordCheckStrong;
+  }],
+  ["GET", "/invites/:token", ({ scenario }) => (scenario === "expired" ? fail(410, auth.inviteGone.message) : auth.invitePreview)],
+  ["POST", "/invites/:token/accept", () => auth.authTokens],
+
+  // ── profile & notifications (profile.ts) ──
+  ["GET", "/me", () => profile.meLearner],
+  ["PATCH", "/me", ({ body }) => ({ ...profile.meLearner, ...body })],
+  ["POST", "/me/export", () => profile.dataExportRequested],
+  ["DELETE", "/me", () => undefined],
+  ["GET", "/notifications", ({ scenario }) => (scenario === "empty" ? profile.notificationsEmpty : profile.notifications)],
+  ["POST", "/notifications/read-all", () => undefined],
+  ["POST", "/notifications/:id/read", () => undefined],
+
+  // ── leaderboard (leaderboard.ts) ──
+  ["GET", "/leaderboard", ({ scenario }) => (scenario === "off" ? fail(404, "Not Found") : board.leaderboard)],
+  ["GET", "/me/gamification", () => board.myGamification],
+
+  // ── learner (learner.ts, certificates.ts) ──
+  ["GET", "/enrollments/me", () => learner.enrollmentsMe],
+  ["GET", "/assignments/me", () => learner.assignmentsMe],
+  ["GET", "/analytics/me/weekly-activity", () => learner.myWeeklyActivity],
+  ["GET", "/enrollments/:id/course", ({ params }) => (params.id === learner.ENROLLMENT_ID.dsgvo ? learner.learnerCourseDsgvo : fail(404, "Not Found"))],
+  ["GET", "/enrollments/:id/complete", () => certs.courseComplete],
+  ["PATCH", "/enrollments/:id/progress", ({ body }) => ({ ...learner.enrollmentsMe[0], progressPct: body?.progressPct ?? 0 })],
+  ["POST", "/enrollments/:id/lessons/:lessonId/blocks/:blockId/quiz-submit", ({ scenario }) => (scenario === "quiz-failed" ? learner.quizResultFailed : learner.quizResultPassed)],
+  ["POST", "/enrollments/:id/lessons/:lessonId/blocks/:blockId/quiz-answer", ({ body }) => learner.quizAnswerFeedback(body?.questionId, body?.answer)],
+  ["GET", "/enrollments/:id/lessons/:lessonId/note", ({ params }) => learner.getNote(params.lessonId)],
+  ["PUT", "/enrollments/:id/lessons/:lessonId/note", ({ params, body }) => learner.putNote(params.lessonId, String(body?.body ?? ""))],
+  ["POST", "/events", () => undefined],
+  ["GET", "/certificates/:id", () => certs.certificateAnna],
+  ["POST", "/certificates/:id/share", () => undefined],
+  ["GET", "/verify/:id", ({ params, scenario }) => {
+    if (scenario === "revoked") return certs.verifyRevoked;
+    if (scenario === "name-removed") return certs.verifyNameRemoved;
+    if (params.id === certs.verifyExpired.id || scenario === "expired") return certs.verifyExpired;
+    return params.id === certs.verifyValid.id ? certs.verifyValid : fail(404, "Not Found");
+  }],
+
   // ── admin overview (admin-dashboard.ts, analytics.ts, people.ts) ──
   ["GET", "/analytics/admin-summary", ({ scenario }) => {
     const onboarding = scenario === "onboarding" ? adminDash.onboardingStep2Active : scenario === "step3" ? adminDash.onboardingStep3Active : scenario === "done" ? adminDash.onboardingAllDone : null;
@@ -70,6 +135,22 @@ const ROUTES: [method: string, pattern: string, handler: Handler][] = [
   ["GET", "/company/onboarding", ({ scenario }) =>
     scenario === "step3" ? adminDash.onboardingStep3Active : scenario === "done" ? adminDash.onboardingAllDone : adminDash.onboardingStep2Active],
   ["PATCH", "/company/onboarding", () => undefined],
+
+  ["GET", "/users", ({ query, scenario }) => {
+    if (scenario === "empty") return people.peopleNoResults;
+    if (query.has("page") || query.has("q")) {
+      const q = query.get("q")?.trim().toLowerCase();
+      if (!q) return people.people;
+      const items = people.people.items.filter((p) => `${p.name} ${p.email}`.toLowerCase().includes(q)); // teamId and role are not filtered here
+      return { ...people.people, items, total: items.length };
+    }
+    return people.usersExisting; // the existing, unpaginated shape
+  }],
+  ["GET", "/teams", () => people.teams],
+  ["GET", "/courses", () => COURSES],
+  ["POST", "/invites", () => people.inviteResponse],
+  ["GET", "/assignments", () => people.assignments],
+  ["POST", "/assignments", () => people.createAssignmentResponse],
 
   // ── catalog (catalog.ts) ──
   ["GET", "/catalog", ({ query, scenario }) => {
