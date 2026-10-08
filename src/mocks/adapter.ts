@@ -12,7 +12,6 @@
 import { ApiError, type ApiErrorDetails } from "@/lib/api";
 import * as adminDash from "./admin-dashboard";
 import * as analytics from "./analytics";
-import * as people from "./people";
 import * as catalog from "./catalog";
 import * as studio from "./studio";
 import * as settings from "./settings";
@@ -71,21 +70,6 @@ const ROUTES: [method: string, pattern: string, handler: Handler][] = [
   ["GET", "/company/onboarding", ({ scenario }) =>
     scenario === "step3" ? adminDash.onboardingStep3Active : scenario === "done" ? adminDash.onboardingAllDone : adminDash.onboardingStep2Active],
   ["PATCH", "/company/onboarding", () => undefined],
-  ["GET", "/users", ({ query, scenario }) => {
-    if (scenario === "empty") return people.peopleNoResults;
-    if (query.has("page") || query.has("q")) {
-      const q = query.get("q")?.trim().toLowerCase();
-      if (!q) return people.people;
-      const items = people.people.items.filter((p) => `${p.name} ${p.email}`.toLowerCase().includes(q)); // teamId and role are not filtered here
-      return { ...people.people, items, total: items.length };
-    }
-    return people.usersExisting; // the existing, unpaginated shape
-  }],
-  ["GET", "/teams", () => people.teams],
-  ["GET", "/courses", () => COURSES],
-  ["POST", "/invites", () => people.inviteResponse],
-  ["GET", "/assignments", () => people.assignments],
-  ["POST", "/assignments", () => people.createAssignmentResponse],
 
   // ── catalog (catalog.ts) ──
   ["GET", "/catalog", ({ query, scenario }) => {
