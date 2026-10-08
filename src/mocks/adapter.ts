@@ -11,7 +11,6 @@
 // A request with no mock registered is sent to the real backend (see apiRequest).
 import { ApiError, type ApiErrorDetails } from "@/lib/api";
 import * as profile from "./profile";
-import * as certs from "./certificates";
 import * as board from "./leaderboard";
 import * as adminDash from "./admin-dashboard";
 import * as analytics from "./analytics";
@@ -68,17 +67,6 @@ const ROUTES: [method: string, pattern: string, handler: Handler][] = [
   // ── leaderboard (leaderboard.ts) ──
   ["GET", "/leaderboard", ({ scenario }) => (scenario === "off" ? fail(404, "Not Found") : board.leaderboard)],
   ["GET", "/me/gamification", () => board.myGamification],
-
-  // ── learner (learner.ts, certificates.ts) ──
-  ["GET", "/enrollments/:id/complete", () => certs.courseComplete],
-  ["GET", "/certificates/:id", () => certs.certificateAnna],
-  ["POST", "/certificates/:id/share", () => undefined],
-  ["GET", "/verify/:id", ({ params, scenario }) => {
-    if (scenario === "revoked") return certs.verifyRevoked;
-    if (scenario === "name-removed") return certs.verifyNameRemoved;
-    if (params.id === certs.verifyExpired.id || scenario === "expired") return certs.verifyExpired;
-    return params.id === certs.verifyValid.id ? certs.verifyValid : fail(404, "Not Found");
-  }],
 
   // ── admin overview (admin-dashboard.ts, analytics.ts, people.ts) ──
   ["GET", "/analytics/admin-summary", ({ scenario }) => {
