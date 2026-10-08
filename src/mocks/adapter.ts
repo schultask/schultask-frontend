@@ -10,8 +10,6 @@
 //   ?mock=slow         every answer takes 4 s, to look at loading states
 // A request with no mock registered is sent to the real backend (see apiRequest).
 import { ApiError, type ApiErrorDetails } from "@/lib/api";
-import * as profile from "./profile";
-import * as board from "./leaderboard";
 import * as adminDash from "./admin-dashboard";
 import * as analytics from "./analytics";
 import * as people from "./people";
@@ -55,19 +53,6 @@ export function currentMockUser(): "admin" | "learner" {
 }
 
 const ROUTES: [method: string, pattern: string, handler: Handler][] = [
-  // ── profile & notifications (profile.ts) ──
-  ["GET", "/me", () => profile.meLearner],
-  ["PATCH", "/me", ({ body }) => ({ ...profile.meLearner, ...body })],
-  ["POST", "/me/export", () => profile.dataExportRequested],
-  ["DELETE", "/me", () => undefined],
-  ["GET", "/notifications", ({ scenario }) => (scenario === "empty" ? profile.notificationsEmpty : profile.notifications)],
-  ["POST", "/notifications/read-all", () => undefined],
-  ["POST", "/notifications/:id/read", () => undefined],
-
-  // ── leaderboard (leaderboard.ts) ──
-  ["GET", "/leaderboard", ({ scenario }) => (scenario === "off" ? fail(404, "Not Found") : board.leaderboard)],
-  ["GET", "/me/gamification", () => board.myGamification],
-
   // ── admin overview (admin-dashboard.ts, analytics.ts, people.ts) ──
   ["GET", "/analytics/admin-summary", ({ scenario }) => {
     const onboarding = scenario === "onboarding" ? adminDash.onboardingStep2Active : scenario === "step3" ? adminDash.onboardingStep3Active : scenario === "done" ? adminDash.onboardingAllDone : null;
