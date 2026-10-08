@@ -10,7 +10,6 @@
 //   ?mock=slow         every answer takes 4 s, to look at loading states
 // A request with no mock registered is sent to the real backend (see apiRequest).
 import { ApiError, type ApiErrorDetails } from "@/lib/api";
-import * as auth from "./auth";
 import * as profile from "./profile";
 import * as learner from "./learner";
 import * as certs from "./certificates";
