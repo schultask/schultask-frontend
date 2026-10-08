@@ -554,6 +554,7 @@ export type PrivacySettings = {
   ai: { draftingEnabled: boolean; uploadedDocumentsAllowed: boolean };
   leaderboard: { enabled: boolean; policy: LeaderboardPolicy };
   publicCertificateVerification: boolean;
+  namedResultsForManagers?: boolean; // false (default): managers see totals only, named results are for admins
 };
 export type AiDraftLogEntry = { id: string; courseId: string; courseTitle: string; createdAt: IsoDateTime; createdBy: string; usedUploadedDocument: boolean };
 

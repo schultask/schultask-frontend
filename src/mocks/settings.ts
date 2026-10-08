@@ -49,6 +49,7 @@ export const privacySettings = {
   ai: { draftingEnabled: true, uploadedDocumentsAllowed: true },
   leaderboard: { enabled: true, policy: "opt_in" },
   publicCertificateVerification: true,
+  namedResultsForManagers: false,
 } satisfies PrivacySettings;
 
 // ── GET /company/ai-drafts-log — which content AI drafted; no document contents ──
