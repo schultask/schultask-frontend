@@ -1,0 +1,24 @@
+{
+  "_note": "No points/level/leaderboard/badge data exists anywhere in the schema. Raw inputs only here — level, rank, and progress-to-next-level are all derived client-side (src/lib/gamification-levels.ts + sorting this leaderboard array), not hand-typed, so the numbers can't drift out of sync the way duplicated derived fields could. Swapping this file for a real fetch later is a one-line change at the /dashboard call site.",
+  "currentUserId": "u_current",
+  "leaderboard": [
+    { "userId": "u_max_s", "userName": "Max Schulz", "points": 2200 },
+    { "userId": "u_jana_k", "userName": "Jana Klein", "points": 1900 },
+    { "userId": "u_finn_w", "userName": "Finn Weber", "points": 1740 },
+    { "userId": "u_lea_h", "userName": "Lea Hartmann", "points": 1655 },
+    { "userId": "u_tom_b", "userName": "Tom Becker", "points": 1590 },
+    { "userId": "u_current", "userName": "You", "points": 1278 },
+    { "userId": "u_nina_r", "userName": "Nina Richter", "points": 1140 },
+    { "userId": "u_paul_m", "userName": "Paul Meyer", "points": 980 },
+    { "userId": "u_ida_s", "userName": "Ida Schmidt", "points": 875 },
+    { "userId": "u_ben_k", "userName": "Ben Koch", "points": 640 }
+  ],
+  "badges": [
+    { "id": "first_course", "label": "First course completed", "icon": "check", "unlocked": true },
+    { "id": "fast_starter", "label": "Fast starter", "icon": "zap", "unlocked": true },
+    { "id": "quiz_ace", "label": "Quiz ace", "icon": "target", "unlocked": true },
+    { "id": "team_player", "label": "Team player", "icon": "star", "unlocked": false },
+    { "id": "five_courses", "label": "5 courses completed", "icon": "award", "unlocked": false },
+    { "id": "perfectionist", "label": "100% on 3 quizzes", "icon": "medal", "unlocked": false }
+  ]
+}
