@@ -11,7 +11,6 @@
 // A request with no mock registered is sent to the real backend (see apiRequest).
 import { ApiError, type ApiErrorDetails } from "@/lib/api";
 import * as profile from "./profile";
-import * as learner from "./learner";
 import * as certs from "./certificates";
 import * as board from "./leaderboard";
 import * as adminDash from "./admin-dashboard";
@@ -71,17 +70,7 @@ const ROUTES: [method: string, pattern: string, handler: Handler][] = [
   ["GET", "/me/gamification", () => board.myGamification],
 
   // ── learner (learner.ts, certificates.ts) ──
-  ["GET", "/enrollments/me", () => learner.enrollmentsMe],
-  ["GET", "/assignments/me", () => learner.assignmentsMe],
-  ["GET", "/analytics/me/weekly-activity", () => learner.myWeeklyActivity],
-  ["GET", "/enrollments/:id/course", ({ params }) => (params.id === learner.ENROLLMENT_ID.dsgvo ? learner.learnerCourseDsgvo : fail(404, "Not Found"))],
   ["GET", "/enrollments/:id/complete", () => certs.courseComplete],
-  ["PATCH", "/enrollments/:id/progress", ({ body }) => ({ ...learner.enrollmentsMe[0], progressPct: body?.progressPct ?? 0 })],
-  ["POST", "/enrollments/:id/lessons/:lessonId/blocks/:blockId/quiz-submit", ({ scenario }) => (scenario === "quiz-failed" ? learner.quizResultFailed : learner.quizResultPassed)],
-  ["POST", "/enrollments/:id/lessons/:lessonId/blocks/:blockId/quiz-answer", ({ body }) => learner.quizAnswerFeedback(body?.questionId, body?.answer)],
-  ["GET", "/enrollments/:id/lessons/:lessonId/note", ({ params }) => learner.getNote(params.lessonId)],
-  ["PUT", "/enrollments/:id/lessons/:lessonId/note", ({ params, body }) => learner.putNote(params.lessonId, String(body?.body ?? ""))],
-  ["POST", "/events", () => undefined],
   ["GET", "/certificates/:id", () => certs.certificateAnna],
   ["POST", "/certificates/:id/share", () => undefined],
   ["GET", "/verify/:id", ({ params, scenario }) => {
