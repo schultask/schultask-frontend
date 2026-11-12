@@ -7,9 +7,9 @@
 //   GET  /assignments/me                         → AssignmentTarget[]    (unchanged)
 //   GET  /analytics/me/weekly-activity           → WeeklyActivityPoint[] (unchanged)
 //   GET  /enrollments/:id/course                 → LearnerCourseView     (quiz answers STRIPPED server-side)
-//   PATCH /enrollments/:id/progress { progressPct }
+//   POST /enrollments/:id/lessons/:lessonId/complete → Enrollment (the server decides; 409 lesson_locked / blocks_incomplete)
 //   POST /enrollments/:id/lessons/:lessonId/blocks/:blockId/quiz-submit → QuizSubmitResult (+ PROPOSED detail)
-//   POST /events { verb, objectType, objectId, result?, context? }
+//   POST /events { verb: "course_started", objectId }   (the only event a client may send)
 //
 // What is deliberately NOT in these payloads (computed by the UI): "12 days left", "40% complete",
 // "2 of 5 lessons", "Level 4", "about 22 min left", the weekly-goal sentence, "Due 15 Oct".

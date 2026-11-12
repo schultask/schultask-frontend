@@ -102,7 +102,7 @@ const ROUTES: [method: string, pattern: string, handler: Handler][] = [
   ["GET", "/analytics/me/weekly-activity", () => learner.myWeeklyActivity],
   ["GET", "/enrollments/:id/course", ({ params }) => (params.id === learner.ENROLLMENT_ID.dsgvo ? learner.learnerCourseDsgvo : fail(404, "Not Found"))],
   ["GET", "/enrollments/:id/complete", () => certs.courseComplete],
-  ["PATCH", "/enrollments/:id/progress", ({ body }) => ({ ...learner.enrollmentsMe[0], progressPct: body?.progressPct ?? 0 })],
+  ["POST", "/enrollments/:id/lessons/:lessonId/complete", () => learner.enrollmentsMe[0]],
   ["POST", "/enrollments/:id/lessons/:lessonId/blocks/:blockId/quiz-submit", ({ scenario }) => (scenario === "quiz-failed" ? learner.quizResultFailed : learner.quizResultPassed)],
   ["POST", "/enrollments/:id/lessons/:lessonId/blocks/:blockId/quiz-answer", ({ body }) => learner.quizAnswerFeedback(body?.questionId, body?.answer)],
   ["GET", "/enrollments/:id/lessons/:lessonId/note", ({ params }) => learner.getNote(params.lessonId)],

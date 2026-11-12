@@ -253,7 +253,7 @@ function PlayerContent() {
   useEffect(() => {
     if (!view || startedRef.current || view.status !== "not_started") return;
     startedRef.current = true;
-    void authFetch("/events", { method: "POST", body: { verb: "course_started", objectType: "course", objectId: view.course.id } }).catch(() => {});
+    void authFetch("/events", { method: "POST", body: { verb: "course_started", objectId: view.course.id } }).catch(() => {});
   }, [authFetch, view]);
 
   useEffect(() => {
@@ -337,15 +337,10 @@ function PlayerContent() {
     setSaving(true);
     setSaveError(null);
     try {
-      const count = doneCount + 1;
-      const progressPct = Math.round((count / flat.length) * 100);
-      await authFetch("/events", { method: "POST", body: { verb: "lesson_completed", objectType: "lesson", objectId: activeId } });
-      const updated = await authFetch<Enrollment>(`/enrollments/${view.id}/progress`, { method: "PATCH", body: { progressPct } });
-      if (progressPct >= 100 && view.status !== "completed") {
-        await authFetch("/events", { method: "POST", body: { verb: "course_completed", objectType: "course", objectId: view.course.id } });
-      }
+      // The server checks the rules, records the completion and works out the progress.
+      const updated = await authFetch<Enrollment>(`/enrollments/${view.id}/lessons/${activeId}/complete`, { method: "POST" });
       setDoneIds((prev) => new Set(prev).add(activeId));
-      setView({ ...view, progressPct: updated?.progressPct ?? progressPct, status: progressPct >= 100 ? "completed" : "in_progress" });
+      setView({ ...view, progressPct: updated.progressPct, status: updated.status });
       return true;
     } catch {
       setSaveError("Couldn't save your progress. Try again.");
