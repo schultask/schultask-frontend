@@ -6,10 +6,12 @@ import { Reveal } from "./reveal";
 import { d } from "./mockups/mock-ui";
 import { DEMO_HREF } from "./constants";
 import type { Content } from "./content";
+import { Glow } from "./glow";
 
 export function Pricing({ t }: { t: Content["pricing"] }) {
   return (
-    <section id="pricing" className="scroll-mt-16 py-12 md:py-24">
+    <section id="pricing" className="relative isolate overflow-hidden scroll-mt-16 py-12 md:py-24">
+      <Glow corners="tl-br" />
       <Reveal container className="flex flex-col items-center gap-10 md:gap-14">
         <SectionHead
           chip={t.chip}
