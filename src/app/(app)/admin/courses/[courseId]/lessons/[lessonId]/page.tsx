@@ -39,6 +39,7 @@ import { RichTextEditor } from "@/components/rich-text-editor";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RegenerateButton } from "@/components/admin/regenerate-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -642,6 +643,15 @@ function BlockCard({
           </span>
           <span className="text-sm font-medium text-foreground">{CONTENT_TYPE_LABEL[block.type]}</span>
           <div className="flex-1" />
+          {(block.type === "interactive" || block.type === "quiz" || (block.type === "text" && textExtras(block).variant !== "cards")) && (
+            <RegenerateButton
+              compact
+              title="Regenerate this block"
+              warning="The AI writes this block again from the rest of the lesson. What it holds now is replaced."
+              disabled={busy}
+              onRegenerate={(instruction) => run(() => authFetch(`/ai/blocks/${block.id}/regenerate`, { method: "POST", body: { instruction } }))}
+            />
+          )}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -930,10 +940,18 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
             disabled={busy}
             className="h-auto border-none px-0 font-display text-2xl font-bold tracking-tight text-foreground shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
-          <div className="mt-1">
+          <div className="mt-1 flex items-center gap-3">
             <Badge variant="secondary">
               {blocks.length === 0 ? "No content yet" : `${blocks.length} block${blocks.length === 1 ? "" : "s"}`}
             </Badge>
+            {!blocks.some((b) => b.type === "quiz") && (
+              <RegenerateButton
+                title="Regenerate lesson"
+                warning="The AI writes the whole lesson again with all its blocks. The blocks you have now are replaced."
+                disabled={busy}
+                onRegenerate={(instruction) => run(() => authFetch(`/ai/lessons/${lessonId}/regenerate`, { method: "POST", body: { instruction } }))}
+              />
+            )}
           </div>
 
           {error && <p className="mt-4 text-sm text-destructive">{error}</p>}

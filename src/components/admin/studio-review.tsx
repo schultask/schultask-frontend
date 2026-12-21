@@ -2,18 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { closestCenter, DndContext, type DragEndEvent, PointerSensor, KeyboardSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { AlertCircle, AlertTriangle, Check, ChevronDown, ChevronRight, Eye, FileText, GripVertical, Loader2, Plus, Sparkles } from "lucide-react";
 import type { CourseModule, Lesson, LessonBlock, QuizQuestion } from "@/types/shared";
-import type { LessonProposalAction, LessonSuggestion, LessonSuggestionAction, QualityCheck, StudioReview } from "@/types/proposed";
+import type { AiDraftStart, LessonProposalAction, LessonSuggestion, LessonSuggestionAction, QualityCheck, StudioReview } from "@/types/proposed";
 import { useAuth } from "@/lib/auth-context";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PublishDialog } from "./studio-publish";
 import { StudioHeader, outlineBtn } from "./studio-parts";
+import { RegenerateButton } from "./regenerate-button";
 
 // Figma "Studio · 3 Review and edit" (63:1600): outline on the left, the selected lesson in the middle, the
 // assistant and quality checks on the right. Text edits and renames use the builder's existing routes, and so do
@@ -173,6 +175,7 @@ function QuizCard({ block, builderHref }: { block: LessonBlock; builderHref: str
 
 export function StudioReviewScreen({ courseId }: { courseId: string }) {
   const { authFetch } = useAuth();
+  const router = useRouter();
   const [review, setReview] = useState<StudioReview | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -293,6 +296,16 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
               {status === "saving" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : status === "saved" ? <Check className="size-3.5" aria-hidden /> : <AlertCircle className="size-3.5" aria-hidden />}
               {status === "saving" ? "Saving…" : status === "error" ? "Not saved. Try again." : "All changes saved"}
             </p>
+            {review.status === "draft" && (
+              <RegenerateButton
+                title="Write course again"
+                warning="The AI writes all modules and lessons again from your brief. Your current modules and every edit you made are replaced."
+                onRegenerate={async (instruction) => {
+                  const res = await authFetch<AiDraftStart>(`/ai/courses/${courseId}/regenerate`, { method: "POST", body: { instruction } });
+                  router.push(`/admin/studio/${res.courseId}?job=${res.jobId}`);
+                }}
+              />
+            )}
             <Link href={`/admin/courses/${courseId}/preview`} className={outlineBtn}>
               <Eye className="size-4" aria-hidden /> Preview
             </Link>
