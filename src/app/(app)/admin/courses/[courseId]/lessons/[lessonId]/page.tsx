@@ -41,7 +41,7 @@ import { RichTextEditor } from "@/components/rich-text-editor";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { RegenerateButton } from "@/components/admin/regenerate-button";
+import { BLOCK_CHANGES, LESSON_CHANGES, RegenerateButton } from "@/components/admin/regenerate-button";
 import { LessonHistory } from "@/components/admin/lesson-history";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -672,8 +672,9 @@ function BlockCard({
           {(block.type === "interactive" || block.type === "quiz" || block.type === "practice" || (block.type === "text" && textExtras(block).variant !== "cards" && textExtras(block).variant !== "steps")) && (
             <RegenerateButton
               compact
+              changes={BLOCK_CHANGES}
               title="Regenerate this block"
-              warning="The AI writes this block again from the rest of the lesson. What it holds now is replaced."
+              warning="The AI writes this block again from the rest of the lesson. What it holds now is replaced, and kept under Earlier versions."
               disabled={busy}
               onRegenerate={(instruction) => run(() => authFetch(`/ai/blocks/${block.id}/regenerate`, { method: "POST", body: { instruction } }))}
             />
@@ -1000,6 +1001,7 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
             {!blocks.some((b) => b.type === "quiz") && (
               <RegenerateButton
                 title="Regenerate lesson"
+                changes={LESSON_CHANGES}
                 warning="The AI writes the whole lesson again with all its blocks. The blocks you have now are replaced, and kept under Earlier versions."
                 disabled={busy}
                 onRegenerate={(instruction) => run(() => authFetch(`/ai/lessons/${lessonId}/regenerate`, { method: "POST", body: { instruction } }))}

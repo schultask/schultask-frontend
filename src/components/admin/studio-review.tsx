@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PublishDialog } from "./studio-publish";
 import { StudioHeader, outlineBtn } from "./studio-parts";
-import { RegenerateButton } from "./regenerate-button";
+import { COURSE_CHANGES, RegenerateButton } from "./regenerate-button";
 import { PicturesToAdd, pendingPictures } from "./pictures-to-add";
 
 // Figma "Studio · 3 Review and edit" (63:1600): outline on the left, the selected lesson in the middle, the
@@ -303,7 +303,8 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
             {review.status === "draft" && (
               <RegenerateButton
                 title="Write course again"
-                warning="The AI writes all modules and lessons again from your brief. Your current modules and every edit you made are replaced."
+                changes={COURSE_CHANGES}
+                warning="The AI writes all modules and lessons again from your brief. Your current modules and every edit you made are replaced, and this cannot be undone."
                 onRegenerate={async (instruction) => {
                   const res = await authFetch<AiDraftStart>(`/ai/courses/${courseId}/regenerate`, { method: "POST", body: { instruction } });
                   router.push(`/admin/studio/${res.courseId}?job=${res.jobId}`);
