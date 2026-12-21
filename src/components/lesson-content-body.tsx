@@ -141,7 +141,7 @@ export function LessonBlockBody({
       return (
         <figure className={cn("flex flex-col gap-2", isHeroImage(block) || image.layout !== "top" ? "w-full" : [IMAGE_SIZE_CLASS[image.size], IMAGE_ALIGN_CLASS[image.align]])}>
           <div className={cn("relative", isHeroImage(block) && "overflow-hidden rounded-2xl")}>
-            <ProtectedMedia type="image" src={mediaSrc} alt={image.alt || title} className={mediaClassName ?? (isHeroImage(block) ? "h-auto max-h-72 w-full object-cover" : "mx-auto h-auto max-h-80 w-full rounded-xl object-contain")} />
+            <ProtectedMedia type="image" src={mediaSrc} alt={image.alt || title} className={mediaClassName ?? (isHeroImage(block) ? "h-auto max-h-56 w-full object-cover" : "mx-auto h-auto max-h-80 w-full rounded-xl object-contain")} />
             <HotspotLayer hotspots={imageHotspots(block)} />
           </div>
           {image.caption && <figcaption className="text-sm text-muted-foreground">{image.caption}</figcaption>}

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 // TEXT_VARIANTS is a Record over every variant, so adding a variant to TextBlockJson fails to compile
 // until it has a renderer here.
 
-export const textBodyClass = "rich-content text-[17px] leading-[1.65] text-muted-foreground";
+export const textBodyClass = "rich-content text-[15px] leading-[1.6] text-muted-foreground";
 export const cardClass = "rounded-xl border border-border bg-card px-4 py-3.5";
 
 type Variant = NonNullable<TextBlockJson["variant"]>;
@@ -78,13 +78,13 @@ const TEXT_VARIANTS: Record<Variant, (block: LessonBlock, json: TextBlockJson) =
   statement: (_block, json) =>
     json.body ? (
       <div className="rounded-2xl bg-primary/10 px-6 py-6">
-        <SanitizedHtml html={json.body} className="rich-content text-2xl leading-snug font-bold text-foreground" />
+        <SanitizedHtml html={json.body} className="rich-content text-xl leading-snug font-bold text-foreground" />
       </div>
     ) : null,
   quote: (_block, json) =>
     json.body ? (
       <blockquote className="flex flex-col gap-2 border-l-4 border-primary py-1 pl-5">
-        <SanitizedHtml html={json.body} className="rich-content text-xl leading-snug text-foreground italic" />
+        <SanitizedHtml html={json.body} className="rich-content text-lg leading-snug text-foreground italic" />
         {json.label && <cite className="text-sm text-muted-foreground not-italic">{json.label}</cite>}
       </blockquote>
     ) : null,

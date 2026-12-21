@@ -12,8 +12,8 @@ export function flattenLessons(modules: CourseModule[]): FlatLesson[] {
 }
 
 /**
- * Status of every lesson: the server's status, plus lessons finished in this session. Modules unlock in order,
- * so a "locked" lesson opens as soon as every earlier module is complete.
+ * Status of every lesson: the server's status, plus lessons finished in this session. Lessons open one after the
+ * other, so a "locked" lesson opens as soon as every earlier required lesson is complete.
  */
 export function lessonStatuses(view: LearnerCourseView, doneIds: ReadonlySet<string>): Record<string, LessonStatus> {
   const out: Record<string, LessonStatus> = {};
@@ -23,8 +23,8 @@ export function lessonStatuses(view: LearnerCourseView, doneIds: ReadonlySet<str
       let status: LessonStatus = doneIds.has(lesson.id) ? "completed" : (view.lessonMeta[lesson.id]?.status ?? "not_started");
       if (status === "locked" && earlierDone) status = "not_started";
       out[lesson.id] = status;
+      if (view.lessonMeta[lesson.id]?.required !== false && status !== "completed") earlierDone = false;
     }
-    earlierDone = earlierDone && mod.lessons.every((l) => out[l.id] === "completed");
   }
   return out;
 }

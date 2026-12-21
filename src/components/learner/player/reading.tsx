@@ -59,7 +59,7 @@ export function ReadingLesson({
   const last = Math.max(0, pages.length - 1);
   const current = Math.min(page, last);
   const steps = useMemo(
-    () => pages.map((p, n) => p.map((b) => (b.type === "text" && textJson(b).variant !== "self_check" ? textJson(b).heading ?? (textJson(b).variant === "example" ? textJson(b).title : undefined) : undefined)).find(Boolean) ?? (n === 0 ? "Introduction" : p[0]?.type === "practice" ? "Practice" : p[0]?.type === "interactive" ? "Explore" : "More")),
+    () => pages.map((p, n) => p.map((b) => (b.type === "text" && textJson(b).variant !== "self_check" ? textJson(b).heading ?? (textJson(b).variant === "example" ? textJson(b).title : undefined) : undefined)).find(Boolean) ?? (n === 0 ? "Introduction" : p[0]?.type === "practice" ? "Practice" : p[0]?.type === "interactive" ? "Explore" : p[0] && textJson(p[0]).variant === "statement" ? "Key idea" : "More")),
     [pages],
   );
 
@@ -103,7 +103,7 @@ export function ReadingLesson({
           );
         })}
         {pages.length > 1 && (
-          <div className="sticky bottom-0 z-10 -mx-1 mt-2 flex items-center justify-between gap-3 border-t border-border bg-background/95 px-1 py-3 backdrop-blur">
+          <div className="sticky bottom-0 z-10 -mx-1 mt-2 flex items-center justify-between gap-3 border-t border-border bg-card px-1 py-3">
             <Button variant="outline" onClick={() => go(current - 1)} disabled={current === 0} aria-label="Previous step">
               <ArrowLeft className="size-4" /> Back
             </Button>
