@@ -568,6 +568,8 @@ export type PrivacySettings = {
   retentionMonths: number;
   // webSearchAvailable is false when the server has no search service: the switch then does nothing.
   ai: { draftingEnabled: boolean; uploadedDocumentsAllowed: boolean; webSearchEnabled: boolean; webSearchAvailable: boolean; guardrails: AiGuardrails };
+  // available is false when the server has no picture service key: the switch then does nothing.
+  imageSearch: { enabled: boolean; available: boolean };
   leaderboard: { enabled: boolean; policy: LeaderboardPolicy };
   publicCertificateVerification: boolean;
   namedResultsForManagers?: boolean; // false (default): managers see totals only, named results are for admins

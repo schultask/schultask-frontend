@@ -48,6 +48,7 @@ export const privacySettings = {
   aiProvider: { name: "Development AI service", mode: "test" },
   retentionMonths: 24, // learner results are anonymised after this
   ai: { draftingEnabled: true, uploadedDocumentsAllowed: true, webSearchEnabled: false, webSearchAvailable: true, guardrails: { personalData: true, injection: true, unknownLinks: true, maxSearches: 3, maxPageReads: 2, blockedTerms: [], blockedDomains: [] } },
+  imageSearch: { enabled: false, available: true },
   leaderboard: { enabled: true, policy: "opt_in" },
   publicCertificateVerification: true,
   namedResultsForManagers: false,

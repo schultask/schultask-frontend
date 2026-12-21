@@ -69,6 +69,7 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
       const body = {
         retentionMonths: f.retentionMonths,
         ai: { draftingEnabled, uploadedDocumentsAllowed, webSearchEnabled, guardrails: { ...guardrails, blockedTerms: clean(guardrails.blockedTerms), blockedDomains: clean(guardrails.blockedDomains) } },
+        imageSearch: { enabled: f.imageSearch.enabled },
         leaderboard: f.leaderboard,
       };
       await authFetch("/company/privacy", { method: "PATCH", body });
@@ -135,6 +136,16 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
             }
           >
             <Switch label="Allow web search in AI chat" checked={f.ai.webSearchEnabled} disabled={!canEdit || !f.ai.webSearchAvailable} onChange={(v) => setF({ ...f, ai: { ...f.ai, webSearchEnabled: v } })} />
+          </SettingRow>
+          <SettingRow
+            title="Allow picture search in the editor"
+            text={
+              f.imageSearch.available
+                ? "Authors can search free pictures from Pixabay. Only the search words leave our servers. A chosen picture is saved on our servers, so learners never load it from Pixabay."
+                : "Not set up on this server."
+            }
+          >
+            <Switch label="Allow picture search in the editor" checked={f.imageSearch.enabled} disabled={!canEdit || !f.imageSearch.available} onChange={(v) => setF({ ...f, imageSearch: { ...f.imageSearch, enabled: v } })} />
           </SettingRow>
         </div>
         <button type="button" onClick={() => setLogOpen(true)} className="flex w-fit items-center gap-1.5 rounded text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">

@@ -28,6 +28,7 @@ import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { imageHotspots, imageOptions, imagePlaceholder, type Hotspot, type ImageOptions } from "@/lib/image-block";
 import { ImagePlaceholder } from "@/components/image-placeholder";
+import { FindPictureButton } from "@/components/picture-picker";
 import { interactiveContent, type InteractiveContent } from "@/lib/interactive";
 import { HotspotEditor, InteractiveEditor } from "@/components/admin/interactive-editor";
 import { CompoundQuestionFields, isCompound, newEssay, newFillBlank, newHotspot, newMarkWords, newMatch, newOrder, newPersonality, newSurvey, promptPatch, type LessonImage } from "@/components/admin/question-kinds-editor";
@@ -749,7 +750,7 @@ function BlockCard({
                   className={block.type === "image" ? "max-h-64 w-auto max-w-full object-contain" : "h-48 w-full"}
                 />
               ) : block.type === "image" && imagePlaceholder(block) ? (
-                <ImagePlaceholder placeholder={imagePlaceholder(block)!} caption={imageOptions(block).caption} hint="Upload a picture below. It replaces this box and learners only see it once it is there." />
+                <ImagePlaceholder placeholder={imagePlaceholder(block)!} caption={imageOptions(block).caption} hint="Upload or find a picture below. It replaces this box and learners only see it once it is there." />
               ) : (
                 <p className="text-xs text-muted-foreground">No {block.type} uploaded yet.</p>
               )}
@@ -766,6 +767,14 @@ function BlockCard({
                 />
                 <Upload className="size-4 shrink-0 text-muted-foreground" />
               </div>
+              {block.type === "image" && (
+                <FindPictureButton
+                  query={imageOptions(block).caption || imagePlaceholder(block)?.brief || alt}
+                  wide={imageOptions(block).layout === "top"}
+                  disabled={busy}
+                  onPick={(id) => run(() => authFetch(`/images/pick`, { method: "POST", body: { id, moduleId, lessonId, blockId: block.id } }))}
+                />
+              )}
               {block.type === "image" && block.contentKey && (
                 <div className="mt-2 flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3">
                   <div className="flex flex-col gap-1.5">
