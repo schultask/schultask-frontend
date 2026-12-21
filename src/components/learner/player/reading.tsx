@@ -48,11 +48,14 @@ export function ReadingLesson({
   mediaSrc,
   note,
   className,
+  resumeKey,
 }: {
   lesson: Lesson;
   mediaSrc: (block: LessonBlock) => string | null;
   note?: LessonNoteState;
   className?: string;
+  // When set, the step the learner is on is kept in this browser under this key, so a reload opens the same step.
+  resumeKey?: string;
 }) {
   const blocks = useMemo(() => explodeLongText(sortedBlocks(lesson)), [lesson]);
   const pages = useMemo(() => groupPages(blocks), [blocks]);
@@ -65,12 +68,21 @@ export function ReadingLesson({
     [pages],
   );
 
+  // Opens on the step the learner was on. A saved step beyond the end (the lesson got shorter) is cut back by `current`.
+  useEffect(() => {
+    if (!resumeKey) return;
+    const saved = Number(window.localStorage.getItem(resumeKey));
+    if (Number.isInteger(saved) && saved > 0) setPage(saved);
+  }, [resumeKey]);
+
   const go = useCallback(
     (n: number) => {
-      setPage(Math.max(0, Math.min(last, n)));
+      const next = Math.max(0, Math.min(last, n));
+      setPage(next);
+      if (resumeKey) window.localStorage.setItem(resumeKey, String(next));
       scroller.current?.scrollTo(0, 0);
     },
-    [last],
+    [last, resumeKey],
   );
 
   // Left and right arrow keys move between steps, unless the learner is typing.

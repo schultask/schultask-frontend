@@ -296,7 +296,7 @@ function PlayerContent() {
           ) : (
             <>
               {header}
-              <ReadingLesson key={activeId} lesson={active.lesson} note={note} mediaSrc={(b) => mediaSrc(b.id, !!b.contentKey)} />
+              <ReadingLesson key={activeId} lesson={active.lesson} note={note} resumeKey={`schultask:step:${activeId}`} mediaSrc={(b) => mediaSrc(b.id, !!b.contentKey)} />
             </>
           )}
         </div>
