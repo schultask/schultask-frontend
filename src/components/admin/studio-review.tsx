@@ -215,7 +215,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
 
   async function saveBody(block: LessonBlock, html: string) {
     if (!lesson || html === bodyOf(block)) return;
-    await save(() => authFetch(`/modules/${lesson.m.id}/lessons/${lesson.l.id}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: { body: html } } }));
+    await save(() => authFetch(`/modules/${lesson.m.id}/lessons/${lesson.l.id}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: { ...(block.contentJson as object | null), body: html } } }));
     void load();
   }
   async function saveTitle(title: string) {
@@ -248,7 +248,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
   async function accept() {
     const block = textBlock(lesson?.l);
     if (!suggestion || !block || !lesson) return;
-    if (await save(() => authFetch(`/modules/${lesson.m.id}/lessons/${lesson.l.id}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: { body: suggestion.proposedBodyHtml } } }))) {
+    if (await save(() => authFetch(`/modules/${lesson.m.id}/lessons/${lesson.l.id}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: { ...(block.contentJson as object | null), body: suggestion.proposedBodyHtml } } }))) {
       setSuggestion(null);
       void load();
     }

@@ -7,6 +7,7 @@ import { Check, ChevronLeft, ChevronRight, ListChecks, Loader2, Lock, Maximize2,
 import type { Enrollment } from "@/types/shared";
 import type { LessonMeta, LessonStatus } from "@/types/proposed";
 import { useAuth } from "@/lib/auth-context";
+import { ApiError } from "@/lib/api";
 import { coursesLabel } from "@/lib/roles";
 import { formatDay } from "@/lib/learner-data";
 import { useLearnerCourse } from "@/lib/use-learner-course";
@@ -261,6 +262,13 @@ function PlayerContent() {
     setPanelOpen(false);
   }, [activeId]);
 
+  // Tell the server when a lesson is opened. Its minimum time counts from the first open.
+  const viewId = view?.id;
+  useEffect(() => {
+    if (!viewId || !activeId) return;
+    void authFetch(`/enrollments/${viewId}/lessons/${activeId}/open`, { method: "POST" }).catch(() => {});
+  }, [authFetch, viewId, activeId]);
+
   // Page full screen: the browser's own full screen when it allows it, with the shell hiding its lists either
   // way. Escape (or the browser leaving full screen) turns it off again.
   useEffect(() => {
@@ -342,8 +350,10 @@ function PlayerContent() {
       setDoneIds((prev) => new Set(prev).add(activeId));
       setView({ ...view, progressPct: updated.progressPct, status: updated.status });
       return true;
-    } catch {
-      setSaveError("Couldn't save your progress. Try again.");
+    } catch (err) {
+      // A lesson with a minimum time says how long is left (the server counts from when it was opened).
+      const left = err instanceof ApiError && err.details?.code === "minimum_time" ? err.details.retryAfterSeconds : undefined;
+      setSaveError(left ? `Take a little more time with this lesson. You can continue in ${left} seconds.` : "Couldn't save your progress. Try again.");
       return false;
     } finally {
       setSaving(false);

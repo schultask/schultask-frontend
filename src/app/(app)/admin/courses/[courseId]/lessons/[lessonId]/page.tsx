@@ -40,6 +40,17 @@ import { Label } from "@/components/ui/label";
 
 type CourseWithModules = Course & { modules: CourseModule[] };
 
+// The text block's own fields besides the body (today: minSeconds), kept when the body is saved.
+function textExtras(block: LessonBlock): Record<string, unknown> {
+  const json = block.contentJson;
+  return json && typeof json === "object" ? { ...(json as Record<string, unknown>) } : {};
+}
+
+function textMinSeconds(block: LessonBlock): number {
+  const value = textExtras(block).minSeconds;
+  return typeof value === "number" && value > 0 ? value : 0;
+}
+
 function textBody(block: LessonBlock): string {
   const json = block.contentJson;
   if (json && typeof json === "object" && "body" in json && typeof json.body === "string") {
@@ -321,6 +332,7 @@ function BlockCard({
   const { authFetch, authUpload } = useAuth();
   const [contentUrl, setContentUrl] = useState(block.contentUrl ?? "");
   const [body, setBody] = useState(textBody(block));
+  const [minSeconds, setMinSeconds] = useState(String(textMinSeconds(block) || ""));
   const initialQuiz = quizContent(block);
   const [questions, setQuestions] = useState<QuizQuestion[]>(initialQuiz.questions);
   const [passingScorePct, setPassingScorePct] = useState(initialQuiz.passingScorePct);
@@ -334,6 +346,7 @@ function BlockCard({
   useEffect(() => {
     setContentUrl(block.contentUrl ?? "");
     setBody(textBody(block));
+    setMinSeconds(String(textMinSeconds(block) || ""));
     const q = quizContent(block);
     setQuestions(q.questions);
     setPassingScorePct(q.passingScorePct);
@@ -349,9 +362,24 @@ function BlockCard({
       run(() =>
         authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, {
           method: "PATCH",
-          body: { contentJson: { body: nextBody } },
+          body: { contentJson: { ...textExtras(block), body: nextBody } },
         }),
       );
+  }
+
+  // Minimum time on this block, in seconds. Empty or 0 removes the rule.
+  function saveMinSeconds() {
+    const next = minSeconds.trim() === "" ? 0 : Math.floor(Number(minSeconds));
+    if (!Number.isFinite(next) || next < 0 || next > 3600) return setMinSeconds(String(textMinSeconds(block) || ""));
+    if (next === textMinSeconds(block)) return;
+    const rest = textExtras(block);
+    delete rest.minSeconds;
+    run(() =>
+      authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, {
+        method: "PATCH",
+        body: { contentJson: { ...rest, body, ...(next > 0 ? { minSeconds: next } : {}) } },
+      }),
+    );
   }
 
   function saveContentUrl() {
@@ -415,14 +443,21 @@ function BlockCard({
 
         <div className="p-4">
           {block.type === "text" && (
-            <RichTextEditor
-              value={body}
-              disabled={busy}
-              onBlurContent={(html) => {
-                setBody(html);
-                saveBody(html);
-              }}
-            />
+            <div className="flex flex-col gap-3">
+              <RichTextEditor
+                value={body}
+                disabled={busy}
+                onBlurContent={(html) => {
+                  setBody(html);
+                  saveBody(html);
+                }}
+              />
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`min-seconds-${block.id}`}>Minimum time (seconds, 0 = none)</Label>
+                <Input id={`min-seconds-${block.id}`} inputMode="numeric" className="w-40" placeholder="0" value={minSeconds} disabled={busy} onChange={(e) => setMinSeconds(e.target.value)} onBlur={saveMinSeconds} />
+                <p className="text-xs text-muted-foreground">Learners can finish the lesson only after this much time has passed since they opened it.</p>
+              </div>
+            </div>
           )}
 
           {block.type === "quiz" && (
