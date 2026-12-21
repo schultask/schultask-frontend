@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { imageHotspots, imageOptions, type Hotspot, type ImageOptions } from "@/lib/image-block";
 import { interactiveContent, type InteractiveContent } from "@/lib/interactive";
 import { HotspotEditor, InteractiveEditor } from "@/components/admin/interactive-editor";
+import { CompoundQuestionFields, isCompound, newFillBlank, newMarkWords, newMatch, newOrder, promptPatch } from "@/components/admin/question-kinds-editor";
 import { CONTENT_TYPES, CONTENT_TYPE_ICON, CONTENT_TYPE_LABEL, CONTENT_TYPE_DESCRIPTION, CONTENT_TYPE_TINT } from "@/lib/content-types";
 import { RequireAuth } from "@/components/require-auth";
 import { BuilderHeaderBar } from "@/components/builder-header-bar";
@@ -281,14 +282,14 @@ function QuizEditor({
     <div className="flex flex-col gap-3">
       {questions.map((question, qIndex) => {
         const isMultiple = question.type === "multiple";
-        const typed = question.type === "text" || question.type === "numeric";
+        const typed = question.type === "text" || question.type === "numeric" || isCompound(question);
         return (
           <div key={question.id} className="rounded-md border border-border p-3">
             <div className="flex items-center gap-2">
               <Input
                 placeholder={`Question ${qIndex + 1}`}
                 value={question.prompt}
-                onChange={(e) => updateQuestion(question.id, { prompt: e.target.value })}
+                onChange={(e) => updateQuestion(question.id, promptPatch(question, e.target.value))}
                 disabled={busy}
                 className="flex-1"
               />
@@ -302,6 +303,8 @@ function QuizEditor({
                 <Trash2 />
               </Button>
             </div>
+
+            {isCompound(question) && <CompoundQuestionFields question={question} busy={busy} update={(patch) => updateQuestion(question.id, patch)} />}
 
             {question.type === "text" && (
               <div className="mt-2 flex flex-col gap-1.5">
@@ -438,6 +441,22 @@ function QuizEditor({
         <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newTyped("numeric")])}>
           <Plus />
           Number
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newFillBlank()])}>
+          <Plus />
+          Fill blanks
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newMatch()])}>
+          <Plus />
+          Matching
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newOrder()])}>
+          <Plus />
+          Ordering
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newMarkWords()])}>
+          <Plus />
+          Mark words
         </Button>
       </div>
     </div>

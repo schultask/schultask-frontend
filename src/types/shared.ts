@@ -115,7 +115,7 @@ export type Lesson = {
 // `type` defaults to "single" when absent, so quiz data written before
 // multi-select existed keeps behaving exactly as it did.
 export type QuizOption = { id: string; text: string };
-export type QuizQuestionType = "single" | "multiple" | "text" | "numeric";
+export type QuizQuestionType = "single" | "multiple" | "text" | "numeric" | "fill_blank" | "match" | "order";
 export type QuizQuestion = {
   id: string;
   prompt: string;
@@ -127,6 +127,17 @@ export type QuizQuestion = {
   acceptedAnswers?: string[];
   numericAnswer?: number;
   tolerance?: number;
+  // "multiple" with style "words": the options are words in a sentence the learner marks.
+  style?: "words";
+  // fill_blank: the prompt holds one "___" per gap. blanks[i] lists the answers that fit gap i. With wordBank
+  // the learner picks from the answers plus the distractors. The learner only receives blankCount and wordBank.
+  blanks?: string[][];
+  wordBank?: boolean | string[];
+  distractors?: string[];
+  blankCount?: number;
+  // match: each pair links a left text to one of the options (the right texts). The learner receives no correctOptionId.
+  pairs?: { id: string; left: string; correctOptionId?: string }[];
+  // order: options are stored in the right order. The server sends them shuffled.
 };
 export type QuizContent = { questions: QuizQuestion[]; passingScorePct?: number; /** Absent or 0 = unlimited attempts. */ maxAttempts?: number };
 

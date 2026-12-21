@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { LessonHeader, type LessonChip } from "./parts";
+import { ListQuestionInput, isListAnswered, isListQuestion, listHint, listOf } from "./question-inputs";
 import { cn } from "@/lib/utils";
 
 // Figma "Knowledge check" (14:113) and "Knowledge check result" (14:269): one question at a time with feedback
@@ -130,7 +131,10 @@ export function QuizLesson({
     setAttempt((a) => a + 1);
   }
 
-  async function submit(final: Record<string, QuizAnswer>) {
+  async function submit(given: Record<string, QuizAnswer>) {
+    // A question left as shown (an ordering the learner did not move) still counts as an answer.
+    const final = { ...given };
+    for (const q of questions) if (isListQuestion(q) && !(q.id in final)) final[q.id] = listOf(q, undefined);
     setBusy(true);
     setError(null);
     try {
@@ -304,7 +308,8 @@ export function QuizLesson({
   const last = step === questions.length - 1;
   const typed = question.type === "text" || question.type === "numeric";
   const typedAnswer = typeof answers[question.id] === "string" ? (answers[question.id] as string) : "";
-  const answered = typed ? typedAnswer.trim() !== "" : selected.length > 0;
+  const listed = isListQuestion(question);
+  const answered = listed ? isListAnswered(question, answers[question.id]) : typed ? typedAnswer.trim() !== "" : selected.length > 0;
 
   function toggle(optionId: string) {
     if (checked) return;
@@ -319,7 +324,8 @@ export function QuizLesson({
       setBusy(true);
       let given: QuizAnswerFeedback | null = null;
       try {
-        given = await authFetch<QuizAnswerFeedback>(`${base}/quiz-answer`, { method: "POST", body: { questionId: question.id, answer: answers[question.id] } });
+        const answer = listed ? listOf(question, answers[question.id]) : answers[question.id];
+        given = await authFetch<QuizAnswerFeedback>(`${base}/quiz-answer`, { method: "POST", body: { questionId: question.id, answer } });
       } catch {
         // No per-question feedback available: carry on to the next question.
       }
@@ -347,8 +353,17 @@ export function QuizLesson({
       <section className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card px-5 py-5 sm:px-6">
         <h2 className="text-xl leading-snug font-extrabold text-foreground">{question.prompt}</h2>
         <p className="text-xs font-medium text-muted-foreground">
-          {question.type === "text" ? "Type your answer." : question.type === "numeric" ? "Type a number." : multiple ? "Select all that apply." : "Select one answer."}
+          {listed ? listHint(question) : question.type === "text" ? "Type your answer." : question.type === "numeric" ? "Type a number." : multiple ? "Select all that apply." : "Select one answer."}
         </p>
+        {listed && (
+          <ListQuestionInput
+            question={question}
+            value={listOf(question, answers[question.id])}
+            onChange={(next) => !checked && setAnswers((prev) => ({ ...prev, [question.id]: next }))}
+            locked={checked}
+            correct={fb ? fb.correct : null}
+          />
+        )}
         {typed && (
           <Input
             aria-label="Your answer"
@@ -362,7 +377,7 @@ export function QuizLesson({
             className={cn(fb && (fb.correct ? "border-success" : "border-destructive"))}
           />
         )}
-        {!typed && question.options.map((option) => {
+        {!typed && !listed && question.options.map((option) => {
           const isSel = selected.includes(option.id);
           const isCorrect = !!fb && fb.correctOptionIds.includes(option.id);
           return (
@@ -382,7 +397,7 @@ export function QuizLesson({
       {fb && (
         <div role="status" className={cn("flex flex-col gap-1 rounded-xl px-4.5 py-3.5", fb.correct ? "bg-success-tint text-success" : "bg-destructive-tint text-destructive")}>
           <p className="text-sm font-extrabold">{fb.correct ? "Correct." : "Not quite."}</p>
-          {!fb.correct && typed && fb.correctAnswerText && fb.correctAnswerText.length > 0 && <p className="text-[13px] font-medium">Correct answer: {fb.correctAnswerText.join(", ")}</p>}
+          {!fb.correct && (typed || listed) && fb.correctAnswerText && fb.correctAnswerText.length > 0 && <p className="text-[13px] font-medium">Correct answer: {fb.correctAnswerText.join(listed ? "; " : ", ")}</p>}
           {fb.explanation && <p className="text-[13px] leading-normal font-medium">{fb.explanation}</p>}
         </div>
       )}
