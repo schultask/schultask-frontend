@@ -33,6 +33,8 @@ const jobPolls = new Map<string, number>();
 let studioState = structuredClone(studio.studioReview) as typeof studio.studioReview;
 const editStudio = (fn: (lesson: NonNullable<(typeof studio.studioReview)["modules"][number]["lessons"]>[number]) => void) =>
   studioState.modules.forEach((m) => m.lessons?.forEach(fn));
+// Quiz attempts card on the admin course page: one learner who used all attempts. A grant raises the limit.
+const mockQuizLimit = { value: 3 };
 const mockLicensed = new Set<string>();
 const mockRequested = new Map<string, string>();
 
@@ -98,6 +100,19 @@ const ROUTES: [method: string, pattern: string, handler: Handler][] = [
 
   // ── learner (learner.ts, certificates.ts) ──
   ["GET", "/enrollments/me", () => learner.enrollmentsMe],
+  [
+    "GET",
+    "/courses/:courseId/enrollments",
+    () => [{ id: "mock-enrollment-1", user: { id: "mock-user-1", name: "Anna Weber", email: "anna@example.test" }, quizzes: [{ blockId: "mock-block-1", lessonTitle: "Final quiz", used: 3, limit: mockQuizLimit.value }] }],
+  ],
+  [
+    "POST",
+    "/courses/:courseId/enrollments/:enrollmentId/quiz-attempt-grants",
+    ({ body }) => {
+      mockQuizLimit.value += Number(body?.extraAttempts ?? 0);
+      return { id: "mock-grant-1", extraAttempts: Number(body?.extraAttempts ?? 0) };
+    },
+  ],
   ["GET", "/assignments/me", () => learner.assignmentsMe],
   ["GET", "/analytics/me/weekly-activity", () => learner.myWeeklyActivity],
   ["GET", "/enrollments/:id/course", ({ params }) => (params.id === learner.ENROLLMENT_ID.dsgvo ? learner.learnerCourseDsgvo : fail(404, "Not Found"))],
