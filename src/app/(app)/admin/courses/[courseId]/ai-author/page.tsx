@@ -34,7 +34,7 @@ const OPENING_MESSAGE: ChatMessage = {
   id: "opening",
   role: "assistant",
   content:
-    "Tell me about the course you want to build — who it's for, what it should cover, and anything " +
+    "Tell me about the course you want to build: who it's for, what it should cover, and anything " +
     "you already have written up. You can attach a text file too. When I have enough, I'll say so and " +
     "you can generate the course.",
 };
@@ -301,9 +301,7 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
               </Button>
             </div>
             <p className="text-center text-xs text-muted-foreground">
-              {enabledTools.has("web_search")
-                ? "Web search is on, and the AI uses it only when it needs to. Only a few short search words are sent out, never your names or documents. Check the sources."
-                : "Attachments are read as plain text (.txt/.md). AI can make mistakes — review before publishing."}
+              Attachments are read as plain text (.txt/.md). AI can make mistakes. Review before publishing.
             </p>
 
             <Button disabled={!canGenerate} onClick={handleGenerate} className="mt-1 self-end rounded-full">

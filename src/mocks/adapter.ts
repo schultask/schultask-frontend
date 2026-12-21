@@ -235,6 +235,7 @@ const ROUTES: [method: string, pattern: string, handler: Handler][] = [
   ["GET", "/company/privacy", () => mockPrivacy],
   ["PATCH", "/company/privacy", ({ body }) => (mockPrivacy = { ...mockPrivacy, ...body })],
   ["GET", "/company/ai-drafts-log", () => settings.aiDraftLog],
+  ["GET", "/company/ai-guardrail-log", () => settings.aiGuardrailLog],
   ["GET", "/billing", ({ scenario }) => (scenario === "overdue" ? settings.billingPaymentOverdue : settings.billing)],
   ["POST", "/billing/seat-request", () => settings.seatRequestResponse],
 ];

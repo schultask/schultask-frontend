@@ -13,6 +13,7 @@
 // Design mismatch: billing shows "38 of 50 seats"; the people data (48) says 48 — see PLAN.md §11.6.
 import type {
   AiDraftLogEntry,
+  AiGuardrailLogEntry,
   Addon,
   BillingResponse,
   CompanySettings,
@@ -92,3 +93,9 @@ export const billingPaymentOverdue = {
 // ── POST /billing/seat-request → 202 (we confirm by email within 1 working day) ──
 export const seatRequest = { seats: 10, note: "Hiring in Q1" } satisfies SeatRequest;
 export const seatRequestResponse = { status: "requested", confirmationWithin: "1_working_day" } satisfies SeatRequestResponse;
+
+// GET /company/ai-guardrail-log: what the AI chat guardrails blocked, newest first. Blocked text is masked.
+export const aiGuardrailLog = [
+  { id: "g1", createdAt: "2026-12-21T10:07:00Z", user: "Mara Schmidt", tool: "web_search", rule: "email", detail: "news about [email]" },
+  { id: "g2", createdAt: "2026-12-21T09:40:00Z", user: "Jonas Weber", tool: "reply", rule: "unknown_link_removed", detail: "1 link" },
+] satisfies AiGuardrailLogEntry[];

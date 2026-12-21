@@ -28,6 +28,7 @@ export function SettingsFrame({ children }: { children: React.ReactNode }) {
     { href: "/admin/settings", label: "Company" },
     ...(isAdmin ? [{ href: "/admin/settings/billing", label: "Plan and billing" }] : []),
     { href: "/admin/settings/privacy", label: "Data and privacy" },
+    { href: "/admin/settings/guardrail-log", label: "AI guardrail log" },
   ];
   return (
     <PageFrame>
