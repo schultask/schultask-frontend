@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import type { Lesson, LessonBlock, QuizAnswer, QuizQuestion, QuizSubmitResult } from "@/types/shared";
 import type { LessonMeta, QuizAnswerFeedback, QuizSubmitResultDetail } from "@/types/proposed";
 import { useAuth } from "@/lib/auth-context";
+import { ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -106,6 +107,8 @@ export function QuizLesson({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<QuizSubmitResult | null>(null);
+  // Out of attempts: known from the server on load, or learned when a submit is refused.
+  const [locked, setLocked] = useState(!alreadyPassed && !!info.exhausted);
 
   const base = `/enrollments/${enrollmentId}/lessons/${lesson.id}/blocks/${block.id}`;
   const chips: LessonChip[] = [
@@ -134,8 +137,9 @@ export function QuizLesson({
       setResult(r);
       setPhase("result");
       if (r.passed) await onPassed();
-    } catch {
-      setError("Couldn't submit your answers. Try again.");
+    } catch (err) {
+      if (err instanceof ApiError && err.details.code === "attempts_exhausted") setLocked(true);
+      else setError("Couldn't submit your answers. Try again.");
     } finally {
       setBusy(false);
     }
@@ -160,6 +164,20 @@ export function QuizLesson({
       </div>
     </div>
   );
+
+  // ── out of attempts ──
+  if (locked && phase === "answering") {
+    return (
+      <div className="flex flex-1 flex-col gap-3.5">
+        <LessonHeader crumbs={crumbs} title={lesson.title} chips={chips} />
+        <div role="status" className="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6">
+          <Badge className="h-6 bg-warning px-3 text-xs font-semibold text-white">No attempts left</Badge>
+          <p className="text-xl font-extrabold text-foreground">You have used all attempts for this quiz.</p>
+          <p className="text-sm text-muted-foreground">Ask your manager for more attempts. When they have added them, reload this page and try again.</p>
+        </div>
+      </div>
+    );
+  }
 
   // ── already passed earlier this course (the score itself is not kept) ──
   if (phase === "done") {

@@ -155,7 +155,7 @@ export type MyWeeklyActivity = WeeklyActivityPoint[];
 // ───────────────────────────── learner: course player ─────────────────────────────
 
 // Quiz facts the knowledge-check header shows ("Quiz · 5 questions", "Pass mark 80%", "Attempt 1 of 3", "Not timed").
-export type QuizInfo = { questionCount: number; passMarkPct: number; attempt: number; maxAttempts: number; timed: boolean };
+export type QuizInfo = { questionCount: number; passMarkPct: number; attempt: number; maxAttempts: number; /** True when the learner has no attempts left. */ exhausted?: boolean; timed: boolean };
 export type LessonMeta = {
   kind: LessonKind;
   durationMinutes: number;
@@ -604,3 +604,12 @@ export type EmailPayload = {
 export type SystemErrorPayload = { statusCode: 404 | 500; errorId: string | null }; // never a stack trace
 
 export type { EnrollmentStatus, LessonContentType };
+
+// GET /courses/:id/enrollments (manager/admin). `quizzes` lists only quizzes with an attempt limit; `limit`
+// already includes any attempts a manager granted. POST .../enrollments/:enrollmentId/quiz-attempt-grants
+// takes { blockId, extraAttempts (1-10), reason? }.
+export type CourseEnrollmentRow = {
+  id: string;
+  user: { id: string; name: string; email: string };
+  quizzes: { blockId: string; lessonTitle: string; used: number; limit: number }[];
+};

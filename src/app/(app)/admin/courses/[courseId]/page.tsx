@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ProtectedMedia } from "@/components/protected-media";
 import { CourseCover } from "@/components/course-cover";
+import { CourseLearners } from "@/components/admin/course-learners";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -496,6 +497,8 @@ function BuilderContent({ courseId }: { courseId: string }) {
               </Button>
             </CardContent>
           </Card>
+
+          <CourseLearners courseId={courseId} />
         </aside>
         </div>
       </div>
