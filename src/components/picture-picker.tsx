@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiError } from "@/lib/api";
 import { useEffect, useState } from "react";
 import { ImageIcon, Loader2, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
@@ -59,8 +60,8 @@ function PictureDialog({ initialQuery, wide, onClose, onPick }: { initialQuery: 
     setError(null);
     try {
       setHits(await authFetch<Hit[]>(`/images/search?q=${encodeURIComponent(q.trim())}&kind=${kind}${wide ? "&wide=1" : ""}`));
-    } catch {
-      setError("The picture service did not answer. Try again.");
+    } catch (e) {
+      setError(e instanceof ApiError && e.status === 429 ? e.message : "The picture service did not answer. Try again.");
     } finally {
       setBusy(null);
     }
@@ -78,8 +79,8 @@ function PictureDialog({ initialQuery, wide, onClose, onPick }: { initialQuery: 
     try {
       await onPick(hit.id);
       onClose();
-    } catch {
-      setError("That picture could not be loaded. Try another.");
+    } catch (e) {
+      setError(e instanceof ApiError && e.status === 429 ? e.message : "That picture could not be loaded. Try another.");
       setBusy(null);
     }
   }
