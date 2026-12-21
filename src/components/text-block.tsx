@@ -67,6 +67,14 @@ const TEXT_VARIANTS: Record<Variant, (block: LessonBlock, json: TextBlockJson) =
     </div>
   ),
   self_check: (block) => <SelfCheck block={block} />,
+  // The learner's player turns this into a button. Everywhere else it only marks where the pause is.
+  continue: (_block, json) => (
+    <div className="flex items-center gap-3 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+      <span className="h-px flex-1 bg-border" />
+      {json.label || "Continue"} button
+      <span className="h-px flex-1 bg-border" />
+    </div>
+  ),
   statement: (_block, json) =>
     json.body ? (
       <div className="rounded-2xl bg-primary/10 px-6 py-6">

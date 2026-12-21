@@ -509,6 +509,7 @@ function BlockCard({
   const [hotspots, setHotspots] = useState<Hotspot[]>(imageHotspots(block));
   const initialQuiz = quizContent(block);
   const [questions, setQuestions] = useState<QuizQuestion[]>(initialQuiz.questions);
+  const [scenario, setScenario] = useState(typeof textExtras(block).scenario === "string" ? String(textExtras(block).scenario) : "");
   const [passingScorePct, setPassingScorePct] = useState(initialQuiz.passingScorePct);
   const [maxAttempts, setMaxAttempts] = useState(initialQuiz.maxAttempts);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -608,13 +609,18 @@ function BlockCard({
 
   function saveQuiz() {
     const current = quizContent(block);
+    const storyBefore = typeof textExtras(block).scenario === "string" ? String(textExtras(block).scenario) : "";
+    if (block.type === "practice" && scenario !== storyBefore) {
+      run(() => authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: { ...(scenario.trim() ? { scenario: scenario.trim() } : {}), questions } } }));
+      return;
+    }
     if (JSON.stringify(questions) === JSON.stringify(current.questions) && passingScorePct === current.passingScorePct && maxAttempts === current.maxAttempts) {
       return;
     }
     run(() =>
       authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, {
         method: "PATCH",
-        body: { contentJson: block.type === "practice" ? { questions } : { questions, passingScorePct, ...(maxAttempts > 0 ? { maxAttempts } : {}) } },
+        body: { contentJson: block.type === "practice" ? { ...(scenario.trim() ? { scenario: scenario.trim() } : {}), questions } : { questions, passingScorePct, ...(maxAttempts > 0 ? { maxAttempts } : {}) } },
       }),
     );
   }
@@ -686,6 +692,10 @@ function BlockCard({
           {block.type === "practice" && (
             <div className="flex flex-col gap-3">
               <p className="text-xs text-muted-foreground">Learners see if they are right at once and can try again. Practice is not scored and never blocks the lesson.</p>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`scenario-${block.id}`}>Story (optional)</Label>
+                <Textarea id={`scenario-${block.id}`} rows={3} placeholder="A named person at work who faces a choice. The first question is what they should do." value={scenario} disabled={busy} onChange={(e) => setScenario(e.target.value)} onBlur={saveQuiz} />
+              </div>
               <div onBlur={saveQuiz}>
                 <Label className="mb-2">Questions</Label>
                 <QuizEditor questions={questions} onChange={setQuestions} busy={busy} images={images} />
@@ -923,11 +933,11 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
       run(() => authFetch(`/modules/${moduleId}/lessons/${lessonId}`, { method: "PATCH", body: { title } }));
   }
 
-  async function addBlock(type: LessonContentType) {
+  async function addBlock(type: LessonContentType, contentJson?: unknown) {
     await run(() =>
       authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks`, {
         method: "POST",
-        body: { type, sortOrder: blocks.length },
+        body: { type, sortOrder: blocks.length, ...(contentJson ? { contentJson } : {}) },
       }),
     );
   }
@@ -989,6 +999,10 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
                 <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Add content</p>
               )}
               <BlockPicker busy={busy} onAdd={addBlock} />
+              <Button type="button" variant="outline" size="sm" className="mt-2" disabled={busy} onClick={() => addBlock("text", { variant: "continue", label: "Continue" })}>
+                Add a Continue button
+              </Button>
+              <p className="mt-1 text-xs text-muted-foreground">Learners press it to see what comes next, so they take the lesson one part at a time.</p>
             </div>
           </div>
         </div>

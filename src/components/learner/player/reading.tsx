@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Lesson, LessonBlock } from "@/types/shared";
-import { sortedBlocks, textJson } from "@/lib/player-model";
+import { gateGroups, isContinue, sortedBlocks, textJson } from "@/lib/player-model";
+import { Button } from "@/components/ui/button";
 import { LessonBlockBody } from "@/components/lesson-content-body";
 import { SelfCheck, TextBlockBody, cardClass as card } from "@/components/text-block";
 import { NoteEditor, type LessonNoteState } from "./parts";
@@ -72,11 +73,15 @@ export function ReadingLesson({
   note: LessonNoteState;
 }) {
   const blocks = useMemo(() => sortedBlocks(lesson), [lesson]);
-  const selfChecks = blocks.filter((b) => b.type === "text" && textJson(b).variant === "self_check");
-  const article = blocks.filter((b) => !selfChecks.includes(b));
+  // Continue blocks hold back what follows them. `opened` is how many presses the learner has made.
+  const [opened, setOpened] = useState(0);
+  const groups = useMemo(() => gateGroups(blocks), [blocks]);
+  const visible = blocks.filter((_, i) => groups[i] <= opened);
+  const selfChecks = visible.filter((b) => b.type === "text" && textJson(b).variant === "self_check");
+  const article = visible.filter((b) => !selfChecks.includes(b));
   const headings = useMemo(
-    () => blocks.flatMap((b) => (b.type === "text" && textJson(b).heading ? [{ id: anchor(b), label: textJson(b).heading as string }] : [])),
-    [blocks],
+    () => visible.flatMap((b) => (b.type === "text" && textJson(b).heading ? [{ id: anchor(b), label: textJson(b).heading as string }] : [])),
+    [visible],
   );
 
   return (
@@ -85,7 +90,15 @@ export function ReadingLesson({
         {article.length === 0 && <p className="text-sm text-muted-foreground">This lesson has no content yet.</p>}
         {article.map((block) => (
           <div key={block.id} id={anchor(block)} className="flex scroll-mt-4 flex-col gap-3">
-            <ArticleBlock block={block} lesson={lesson} mediaSrc={mediaSrc(block)} />
+            {isContinue(block) ? (
+              groups[blocks.indexOf(block)] >= opened ? (
+                <Button className="mx-auto" onClick={() => setOpened(groups[blocks.indexOf(block)] + 1)}>
+                  {textJson(block).label || "Continue"}
+                </Button>
+              ) : null
+            ) : (
+              <ArticleBlock block={block} lesson={lesson} mediaSrc={mediaSrc(block)} />
+            )}
           </div>
         ))}
       </div>

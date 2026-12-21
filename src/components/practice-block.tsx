@@ -63,8 +63,16 @@ export function PracticeBlock({ block }: { block: LessonBlock }) {
     });
   }
 
+  const story = (block.contentJson as { scenario?: unknown } | null)?.scenario;
+
   return (
     <div className="flex flex-col gap-6">
+      {typeof story === "string" && story.trim() && (
+        <div className="flex flex-col gap-1 rounded-xl border-l-4 border-primary bg-primary/5 px-5 py-4">
+          <p className="text-xs font-bold tracking-wide text-primary uppercase">Scenario</p>
+          <p className="text-base leading-relaxed text-foreground">{story}</p>
+        </div>
+      )}
       {questions.map((q, i) => {
         const fb = feedback[q.id];
         const checked = q.id in feedback;

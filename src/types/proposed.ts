@@ -171,7 +171,7 @@ export type LessonMeta = {
 export type TextBlockJson = {
   body?: string;
   heading?: string;
-  variant?: "paragraph" | "cards" | "callout" | "example" | "self_check" | "statement" | "quote" | "steps";
+  variant?: "paragraph" | "cards" | "callout" | "example" | "self_check" | "statement" | "quote" | "steps" | "continue";
   items?: { title: string; body: string }[]; // cards and steps
   label?: string; // callout, and who said it for a quote
   title?: string; // example
