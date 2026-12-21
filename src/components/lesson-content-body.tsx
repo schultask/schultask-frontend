@@ -2,6 +2,7 @@
 
 import { ImagePlaceholder } from "@/components/image-placeholder";
 import { TextBlockBody } from "@/components/text-block";
+import { lessonPages, pairSideBlocks } from "@/lib/lesson-pages";
 import { textJson } from "@/lib/player-model";
 import { PracticeBlock } from "@/components/practice-block";
 import { createContext, useContext, useEffect, useState } from "react";
@@ -138,9 +139,9 @@ export function LessonBlockBody({
     if (mediaSrc && block.type === "image") {
       const image = imageOptions(block);
       return (
-        <figure className={cn("flex flex-col gap-2", isHeroImage(block) ? "w-full" : [IMAGE_SIZE_CLASS[image.size], IMAGE_ALIGN_CLASS[image.align]])}>
+        <figure className={cn("flex flex-col gap-2", isHeroImage(block) || image.layout !== "top" ? "w-full" : [IMAGE_SIZE_CLASS[image.size], IMAGE_ALIGN_CLASS[image.align]])}>
           <div className={cn("relative", isHeroImage(block) && "overflow-hidden rounded-2xl")}>
-            <ProtectedMedia type="image" src={mediaSrc} alt={image.alt || title} className={mediaClassName ?? "h-auto w-full"} />
+            <ProtectedMedia type="image" src={mediaSrc} alt={image.alt || title} className={mediaClassName ?? (isHeroImage(block) ? "h-auto max-h-72 w-full object-cover" : "mx-auto h-auto max-h-80 w-full rounded-xl object-contain")} />
             <HotspotLayer hotspots={imageHotspots(block)} />
           </div>
           {image.caption && <figcaption className="text-sm text-muted-foreground">{image.caption}</figcaption>}
@@ -200,6 +201,16 @@ export function LessonBlockBody({
 // them. Quiz blocks are skipped here — callers interleave their own quiz
 // component (keyed by block id) via `renderQuizBlock`, since quiz needs
 // interactive state (answers/results) the read-only renderer doesn't have.
+// A picture and its text, side by side. On a narrow screen they stack. The picture is on the side its layout names.
+export function SideBySide({ layout, picture, text }: { layout: "top" | "left" | "right"; picture: React.ReactNode; text: React.ReactNode }) {
+  return (
+    <div className={cn("grid items-center gap-6 md:grid-cols-[2fr_3fr]", layout === "right" && "md:grid-cols-[3fr_2fr]")}>
+      <div className={cn(layout === "right" && "md:order-2")}>{picture}</div>
+      <div>{text}</div>
+    </div>
+  );
+}
+
 export function LessonBlocksBody({
   lesson,
   mediaSrc,
@@ -215,15 +226,36 @@ export function LessonBlocksBody({
     return <p className="text-sm text-muted-foreground">This lesson has no content yet.</p>;
   }
 
+  // The author's preview shows the whole lesson in one scroll, with a marker where each step starts, so the
+  // pages the learner pages through are visible while editing.
+  const pageOf = lessonPages(blocks);
+  const render = (block: LessonBlock) =>
+    block.type === "quiz" ? (
+      <div key={block.id}>{renderQuizBlock(block)}</div>
+    ) : (
+      <LessonBlockBody key={block.id} block={block} title={lesson.title} mediaSrc={mediaSrc(block)} />
+    );
+  let lastPage = -1;
   return (
     <div className="flex flex-col gap-6">
-      {blocks.map((block) =>
-        block.type === "quiz" ? (
-          <div key={block.id}>{renderQuizBlock(block)}</div>
-        ) : (
-          <LessonBlockBody key={block.id} block={block} title={lesson.title} mediaSrc={mediaSrc(block)} />
-        ),
-      )}
+      {pairSideBlocks(blocks).map((item) => {
+        const first = Array.isArray(item) ? item[0] : item;
+        const page = pageOf[blocks.indexOf(first)];
+        const marker = page > lastPage && page >= 0 && page > 0 ? page : null;
+        if (page > lastPage) lastPage = page;
+        return (
+          <div key={first.id} className="flex flex-col gap-6">
+            {marker !== null && (
+              <div className="flex items-center gap-3 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+                <span className="h-px flex-1 bg-border" />
+                Step {marker + 1}
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            )}
+            {Array.isArray(item) ? <SideBySide layout={imageOptions(item[0]).layout} picture={render(item[0])} text={render(item[1])} /> : render(item)}
+          </div>
+        );
+      })}
     </div>
   );
 }

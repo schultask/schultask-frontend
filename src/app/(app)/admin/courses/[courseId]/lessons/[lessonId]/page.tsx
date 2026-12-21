@@ -551,7 +551,7 @@ function BlockCard({
   function saveImageOptions(patch: Partial<ImageOptions>) {
     const next = { ...imageOptions(block), ...patch };
     const current = imageOptions(block);
-    if (next.alt === current.alt && next.caption === current.caption && next.align === current.align && next.size === current.size) return;
+    if (next.alt === current.alt && next.caption === current.caption && next.align === current.align && next.size === current.size && next.layout === current.layout) return;
     run(() =>
       authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, {
         method: "PATCH",
@@ -777,6 +777,7 @@ function BlockCard({
                     <Input id={`caption-${block.id}`} value={caption} disabled={busy} onChange={(e) => setCaption(e.target.value)} onBlur={() => saveImageOptions({ caption: caption.trim() })} />
                   </div>
                   <div className="flex flex-wrap gap-x-6 gap-y-2">
+                    <ImageChoice label="Layout" value={imageOptions(block).layout} disabled={busy} options={[["top", "Above text"], ["left", "Left of text"], ["right", "Right of text"]]} onPick={(layout) => saveImageOptions({ layout })} />
                     <ImageChoice label="Size" value={imageOptions(block).size} disabled={busy} options={[["small", "Small"], ["medium", "Medium"], ["full", "Full width"]]} onPick={(size) => saveImageOptions({ size })} />
                     <ImageChoice label="Position" value={imageOptions(block).align} disabled={busy} options={[["left", "Left"], ["center", "Center"], ["right", "Right"]]} onPick={(align) => saveImageOptions({ align })} />
                   </div>
@@ -999,10 +1000,10 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
                 <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Add content</p>
               )}
               <BlockPicker busy={busy} onAdd={addBlock} />
-              <Button type="button" variant="outline" size="sm" className="mt-2" disabled={busy} onClick={() => addBlock("text", { variant: "continue", label: "Continue" })}>
-                Add a Continue button
+              <Button type="button" variant="outline" size="sm" className="mt-2" disabled={busy} onClick={() => addBlock("text", { variant: "continue" })}>
+                Add a page break
               </Button>
-              <p className="mt-1 text-xs text-muted-foreground">Learners press it to see what comes next, so they take the lesson one part at a time.</p>
+              <p className="mt-1 text-xs text-muted-foreground">A lesson already splits into steps at each new heading, practice and example. Add a break to start a new step anywhere else.</p>
             </div>
           </div>
         </div>

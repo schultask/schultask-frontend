@@ -39,19 +39,6 @@ export function textJson(block: LessonBlock): TextBlockJson {
   return json && typeof json === "object" && !Array.isArray(json) ? (json as TextBlockJson) : {};
 }
 
-// A "continue" block splits a lesson into groups. Group 0 is open from the start and each press opens the next one,
-// so a block's group is the number of continue blocks before it. A continue block belongs to the group it closes.
-export const isContinue = (block: LessonBlock) => block.type === "text" && textJson(block).variant === "continue";
-
-export function gateGroups(blocks: LessonBlock[]): number[] {
-  let group = 0;
-  return blocks.map((block) => {
-    const mine = group;
-    if (isContinue(block)) group++;
-    return mine;
-  });
-}
-
 export const KIND_LABEL = { video: "Video", reading: "Reading", quiz: "Quiz" } as const;
 
 export function formatClock(seconds: number): string {
