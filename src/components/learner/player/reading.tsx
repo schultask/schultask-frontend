@@ -3,74 +3,19 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Lesson, LessonBlock } from "@/types/shared";
 import { sortedBlocks, textJson } from "@/lib/player-model";
-import { LessonBlockBody, SanitizedHtml } from "@/components/lesson-content-body";
+import { LessonBlockBody } from "@/components/lesson-content-body";
+import { SelfCheck, TextBlockBody, cardClass as card } from "@/components/text-block";
 import { NoteEditor, type LessonNoteState } from "./parts";
 import { cn } from "@/lib/utils";
 
 // Figma "Lesson · reading" (13:307): the article on the left (numbered cards, callout, example), and an aside
 // with "On this page", the self-check card and the learner's notes.
 
-const body = "rich-content text-[15px] leading-[1.55] text-muted-foreground";
-const card = "rounded-xl border border-border bg-card px-4 py-3.5";
 const anchor = (block: LessonBlock) => `blk-${block.id}`;
 
 function ArticleBlock({ block, lesson, mediaSrc }: { block: LessonBlock; lesson: Lesson; mediaSrc: string | null }) {
   if (block.type !== "text") return <LessonBlockBody block={block} title={lesson.title} mediaSrc={mediaSrc} />;
-  const json = textJson(block);
-  if (json.variant === "cards") {
-    return (
-      <>
-        {(json.items ?? []).map((item, i) => (
-          <div key={item.title} className={cn(card, "flex items-start gap-3.5")}>
-            <span className="flex size-7.5 shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-extrabold text-primary-foreground">
-              {i + 1}
-            </span>
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-sm font-bold text-foreground">{item.title}</p>
-              <p className="text-[13px] leading-[1.45] text-muted-foreground">{item.body}</p>
-            </div>
-          </div>
-        ))}
-      </>
-    );
-  }
-  if (json.variant === "callout") {
-    return (
-      <div className="flex items-center gap-3 rounded-xl border border-warning/50 bg-warning-tint px-4 py-3.5 text-[13px] text-warning">
-        <p className="font-extrabold">{json.label ?? "Remember"}</p>
-        <p className="flex-1 leading-[1.45] font-medium">{json.body}</p>
-      </div>
-    );
-  }
-  if (json.variant === "example") {
-    return (
-      <div className={cn(card, "flex flex-col gap-1.5")}>
-        <p className="text-sm font-bold text-foreground">{json.title ?? "Example"}</p>
-        <p className="text-[13px] leading-normal text-muted-foreground">{json.body}</p>
-      </div>
-    );
-  }
-  return json.body ? <SanitizedHtml html={json.body} className={body} /> : null;
-}
-
-function SelfCheck({ block }: { block: LessonBlock }) {
-  const json = textJson(block);
-  const [shown, setShown] = useState(false);
-  return (
-    <section id={anchor(block)} className="flex flex-col gap-2.5 rounded-xl bg-muted px-4 py-3.5">
-      <h2 className="text-[13px] font-extrabold text-foreground">{json.heading ?? "Check yourself"}</h2>
-      <p className="text-[13px] leading-[1.45] font-medium text-muted-foreground">{json.prompt}</p>
-      {shown && <p className="rounded-lg bg-card px-3 py-2.5 text-[13px] leading-[1.45] text-foreground">{json.answer}</p>}
-      <button
-        type="button"
-        onClick={() => setShown((v) => !v)}
-        aria-expanded={shown}
-        className="h-8 w-fit rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
-      >
-        {shown ? "Hide answer" : "Show answer"}
-      </button>
-    </section>
-  );
+  return <TextBlockBody block={block} />;
 }
 
 function OnThisPage({ items }: { items: { id: string; label: string }[] }) {
@@ -147,7 +92,7 @@ export function ReadingLesson({
       <aside className="flex flex-col gap-3">
         <OnThisPage items={headings} />
         {selfChecks.map((b) => (
-          <SelfCheck key={b.id} block={b} />
+          <SelfCheck key={b.id} block={b} id={anchor(b)} />
         ))}
         {note.available && (
           <section className={cn(card, "flex flex-col gap-1.5")}>

@@ -1,6 +1,8 @@
 "use client";
 
 import { ImagePlaceholder } from "@/components/image-placeholder";
+import { TextBlockBody } from "@/components/text-block";
+import { textJson } from "@/lib/player-model";
 import { PracticeBlock } from "@/components/practice-block";
 import { createContext, useContext, useEffect, useState } from "react";
 import DOMPurify from "dompurify";
@@ -182,6 +184,10 @@ export function LessonBlockBody({
     );
   }
 
+  if (block.type === "text") {
+    const rendered = <TextBlockBody block={block} />;
+    return textBody(block) || textJson(block).variant ? rendered : <p className="text-sm text-muted-foreground">No content attached to this block yet.</p>;
+  }
   const body = textBody(block);
   return body ? (
     <SanitizedHtml html={body} className="rich-content text-sm leading-relaxed text-foreground/80" />
