@@ -10,6 +10,7 @@ import { PageFrame, Reveal } from "@/components/page-frame";
 import { Block } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Switch as UiSwitch } from "@/components/ui/switch";
 
 // Shared pieces of the three settings screens (Figma 86:1714, 86:2286, 39:1319): the page frame with its tabs,
 // cards, a switch, and the load/error handling. Learners never reach these routes; managers read the company
@@ -76,19 +77,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn("flex h-5.5 w-9.5 shrink-0 items-center rounded-full p-0.5 outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60", checked ? "justify-end bg-primary" : "justify-start bg-input")}
-    >
-      <span className="size-4.5 rounded-full bg-background shadow-sm" />
-    </button>
-  );
+  return <UiSwitch checked={checked} onCheckedChange={onChange} aria-label={label} disabled={disabled} />;
 }
 
 export function SettingRow({ title, text, children }: { title: string; text?: string; children: React.ReactNode }) {

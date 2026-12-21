@@ -14,6 +14,7 @@ import { ActivityChart, Card, CardHead, Chip, Kpi, TONES, activityStats, signed 
 import { ExportDialog } from "./export-dialog";
 import { PageFrame, Reveal } from "@/components/page-frame";
 import { cn } from "@/lib/utils";
+import { SelectField, type SelectOption } from "@/components/ui/select-field";
 
 // Figma "Admin · Analytics" (57:1628) with its loading (74:2802), empty (74:3427) and error (74:4010) states.
 // The filters, the extra fields and the export are proposed; against today's server the page falls back to
@@ -33,15 +34,13 @@ const PERIODS = [
 
 const STATUS = { published: { label: "Published", tone: "success" }, draft: { label: "Draft", tone: "neutral" }, archived: { label: "Archived", tone: "neutral" } } as const;
 
-function Filter({ label, value, onChange, children, icon }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode; icon?: React.ReactNode }) {
+function Filter({ label, value, onChange, options, icon }: { label: string; value: string; onChange: (v: string) => void; options: readonly SelectOption[]; icon?: React.ReactNode }) {
   return (
-    <label className="flex h-9.5 items-center gap-2 rounded-[10px] border border-border bg-card px-3 text-[13px] has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+    <div className="flex h-9.5 items-center gap-2 rounded-[10px] border border-border bg-card px-3 text-[13px]">
       {icon}
       <span className="text-muted-foreground">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="bg-transparent font-medium text-foreground outline-none">
-        {children}
-      </select>
-    </label>
+      <SelectField look="inline" aria-label={label} value={value} onChange={onChange} options={options} />
+    </div>
   );
 }
 
@@ -257,31 +256,11 @@ export function AdminAnalytics() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <Filter label="Period" value={String(days)} onChange={(v) => setDays(Number(v) as typeof days)} icon={<Calendar className="size-3.75 text-muted-foreground" aria-hidden />}>
-          {PERIODS.map((p) => (
-            <option key={p.days} value={p.days}>
-              {p.label}
-            </option>
-          ))}
-        </Filter>
+        <Filter label="Period" value={String(days)} onChange={(v) => setDays(Number(v) as typeof days)} icon={<Calendar className="size-3.75 text-muted-foreground" aria-hidden />} options={PERIODS.map((p) => ({ value: p.days, label: p.label }))} />
         {teams.length > 0 && (
-          <Filter label="Team" value={teamId} onChange={setTeamId}>
-            <option value="">All teams</option>
-            {teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </Filter>
+          <Filter label="Team" value={teamId} onChange={setTeamId} options={[{ value: "", label: "All teams" }, ...teams.map((t) => ({ value: t.id, label: t.name }))]} />
         )}
-        <Filter label="Course" value={courseId} onChange={setCourseId}>
-          <option value="">All courses</option>
-          {courseList.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title}
-            </option>
-          ))}
-        </Filter>
+        <Filter label="Course" value={courseId} onChange={setCourseId} options={[{ value: "", label: "All courses" }, ...courseList.map((c) => ({ value: c.id, label: c.title }))]} />
         <span className="flex-1" />
         <p className="text-xs text-muted-foreground">Compared with the previous {days === 365 ? "12 months" : `${days} days`}</p>
       </div>

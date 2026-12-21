@@ -3,20 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowUp, Check, Copy, Globe, Paperclip, Sparkles } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Copy, Globe, Paperclip, Sparkles } from "lucide-react";
 import type { ChatToolId } from "@/lib/chat-tools";
 import { ChatToolsMenu } from "@/components/admin/chat-tools-menu";
 import type { Course } from "@/types/shared";
 import { useAuth } from "@/lib/auth-context";
 import { isManagerOrAdmin } from "@/lib/roles";
 import { useAiOutlineJob } from "@/lib/use-ai-outline-job";
-import { cn } from "@/lib/utils";
 import { RequireAuth } from "@/components/require-auth";
 import { BuilderHeaderBar } from "@/components/builder-header-bar";
 import { BuilderBreadcrumb } from "@/components/builder-breadcrumb";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
+import { Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader } from "@/components/ui/message";
+import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from "@/components/ui/message-scroller";
 
 type ChatMessage = {
   id: string;
@@ -43,45 +45,48 @@ function formatTime(date: Date): string {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-function ChatAvatar({ role, userName }: { role: ChatMessage["role"]; userName: string }) {
-  if (role === "assistant") {
-    return (
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Sparkles className="size-5" strokeWidth={1.75} />
-      </div>
-    );
-  }
-  return (
-    <Avatar size="lg" className="size-10 shrink-0">
-      <AvatarFallback className="bg-secondary font-medium text-secondary-foreground">
-        {userName
-          .trim()
-          .split(/\s+/)
-          .map((p) => p[0])
-          .slice(0, 2)
-          .join("")
-          .toUpperCase() || "?"}
-      </AvatarFallback>
-    </Avatar>
-  );
-}
-
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="xs"
       aria-label="Copy message"
+      className="text-muted-foreground"
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
     >
-      {copied ? <Check className="size-3.5" strokeWidth={2} /> : <Copy className="size-3.5" strokeWidth={1.75} />}
+      {copied ? <Check /> : <Copy />}
       {copied ? "Copied" : "Copy"}
-    </button>
+    </Button>
+  );
+}
+
+// The pages a web-search answer used, folded away until asked for.
+function Sources({ sources }: { sources: NonNullable<ChatMessage["sources"]> }) {
+  return (
+    <Collapsible className="px-3 text-xs text-muted-foreground">
+      <CollapsibleTrigger className="group/sources flex items-center gap-1 font-medium outline-none hover:text-foreground focus-visible:underline">
+        <Globe className="size-3" aria-hidden />
+        Used {sources.length} {sources.length === 1 ? "source" : "sources"}
+        <ChevronDown className="size-3 transition-transform group-data-[state=open]/sources:rotate-180" aria-hidden />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <ul className="mt-1.5 flex flex-col gap-1" aria-label="Sources">
+          {sources.map((source) => (
+            <li key={source.url} className="truncate">
+              <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                {source.title || source.url}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -101,7 +106,7 @@ function CopyButton({ text }: { text: string }) {
 // them. Copy is the one message action that's real here, so it's the one
 // kept.
 function AiAuthorContent({ courseId }: { courseId: string }) {
-  const { authFetch, user } = useAuth();
+  const { authFetch } = useAuth();
   const router = useRouter();
   const outlineJob = useAiOutlineJob();
 
@@ -113,7 +118,6 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
   const [availableTools, setAvailableTools] = useState<ChatToolId[]>([]);
   const [enabledTools, setEnabledTools] = useState<ReadonlySet<ChatToolId>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     authFetch<Course>(`/courses/${courseId}`).then(setCourse).catch(() => {});
@@ -124,10 +128,6 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
       .then((c) => setAvailableTools(c.tools))
       .catch(() => {});
   }, [authFetch]);
-
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [messages]);
 
   async function sendMessage(content: string) {
     if (!content.trim() || sending) return;
@@ -181,66 +181,70 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
         </BuilderHeaderBar>
 
         <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden px-6 py-6">
-          <div ref={scrollRef} className="min-h-0 flex-1 space-y-6 overflow-y-auto pb-4">
-            {messages.map((message) => {
-              const isUser = message.role === "user";
-              return (
-                <div
-                  key={message.id}
-                  className={cn("group/message flex items-start gap-3", isUser && "flex-row-reverse")}
-                >
-                  <ChatAvatar role={message.role} userName={user?.name ?? "You"} />
-                  <div className={cn("flex min-w-0 flex-1 flex-col gap-1", isUser && "items-end")}>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-foreground">{isUser ? "You" : "Schultask AI"}</span>
-                      {message.timestamp && (
-                        <span className="text-xs text-muted-foreground">{message.timestamp}</span>
-                      )}
-                    </div>
-                    <div
-                      className={cn(
-                        "w-fit max-w-full rounded-3xl px-4 py-3",
-                        isUser ? "bg-primary text-primary-foreground" : "bg-muted",
-                      )}
-                    >
-                      <p className={cn("text-sm whitespace-pre-wrap", !isUser && "text-foreground/90")}>
-                        {message.content}
-                      </p>
-                    </div>
-                    {message.sources && message.sources.length > 0 && (
-                      <ul className="flex max-w-full flex-col gap-0.5 text-xs text-muted-foreground" aria-label="Sources">
-                        {message.sources.map((source) => (
-                          <li key={source.url} className="truncate">
-                            <Globe className="mr-1 inline size-3" aria-hidden />
-                            <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                              {source.title || source.url}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {message.role === "assistant" && message.id !== "opening" && (
-                      <div className="opacity-0 transition-opacity group-hover/message:opacity-100">
-                        <CopyButton text={message.content} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            {sending && (
-              <div className="flex items-start gap-3">
-                <ChatAvatar role="assistant" userName={user?.name ?? "You"} />
-                <p className="pt-2 text-xs text-muted-foreground">Thinking…</p>
-              </div>
-            )}
-          </div>
+          <MessageScrollerProvider autoScroll>
+            <MessageScroller className="min-h-0 flex-1">
+              <MessageScrollerViewport>
+                <MessageScrollerContent className="pb-4">
+                  {messages.map((message) => {
+                    const isUser = message.role === "user";
+                    return (
+                      <MessageScrollerItem key={message.id} messageId={message.id} scrollAnchor={isUser}>
+                        <Message align={isUser ? "end" : "start"}>
+                          {!isUser && (
+                            <MessageAvatar className="size-8 self-start bg-primary/10 text-primary">
+                              <Sparkles className="size-4" strokeWidth={1.75} />
+                            </MessageAvatar>
+                          )}
+                          <MessageContent>
+                            <MessageHeader className="gap-2 group-data-[align=end]/message:justify-end">
+                              <span className="text-sm font-semibold text-foreground">{isUser ? "You" : "Schultask AI"}</span>
+                              {message.timestamp && <span>{message.timestamp}</span>}
+                            </MessageHeader>
+                            <Bubble align={isUser ? "end" : "start"} variant={isUser ? "default" : "muted"}>
+                              <BubbleContent className="rounded-2xl text-sm whitespace-pre-wrap">{message.content}</BubbleContent>
+                            </Bubble>
+                            {message.sources && message.sources.length > 0 && <Sources sources={message.sources} />}
+                            {!isUser && message.id !== "opening" && (
+                              <MessageFooter className="opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100">
+                                <CopyButton text={message.content} />
+                              </MessageFooter>
+                            )}
+                          </MessageContent>
+                        </Message>
+                      </MessageScrollerItem>
+                    );
+                  })}
+                  {sending && (
+                    <MessageScrollerItem messageId="pending">
+                      <Message>
+                        <MessageAvatar className="size-8 self-start bg-primary/10 text-primary">
+                          <Sparkles className="size-4" strokeWidth={1.75} />
+                        </MessageAvatar>
+                        <MessageContent>
+                          <p className="px-3 pt-1.5 text-xs text-muted-foreground" role="status">
+                            Thinking…
+                          </p>
+                        </MessageContent>
+                      </Message>
+                    </MessageScrollerItem>
+                  )}
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <MessageScrollerButton />
+            </MessageScroller>
+          </MessageScrollerProvider>
 
           {chatError && <p className="mb-2 text-sm text-destructive">{chatError}</p>}
           {outlineJob.error && <p className="mb-2 text-sm text-destructive">{outlineJob.error}</p>}
 
           <div className="flex flex-col items-center gap-2 pt-4">
-            <div className="flex w-full items-end gap-2 rounded-3xl border border-border bg-card p-2 shadow-sm">
+            <form
+              className="w-full"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void sendMessage(input);
+              }}
+            >
               <input
                 ref={fileInputRef}
                 type="file"
@@ -252,54 +256,58 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
                   e.target.value = "";
                 }}
               />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="shrink-0 rounded-full"
-                disabled={sending}
-                aria-label="Attach a text file"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Paperclip />
-              </Button>
-              <ChatToolsMenu
-                available={availableTools}
-                enabled={enabledTools}
-                disabled={sending}
-                onToggle={(id) =>
-                  setEnabledTools((current) => {
-                    const next = new Set(current);
-                    if (!next.delete(id)) next.add(id);
-                    return next;
-                  })
-                }
-              />
-              <Textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void sendMessage(input);
-                  }
-                }}
-                disabled={sending}
-                rows={1}
-                placeholder="Describe your course, or answer the question above…"
-                className="max-h-40 min-h-9 flex-1 resize-none border-none py-1.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
-              />
-              <Button
-                type="button"
-                size="icon"
-                className="shrink-0 rounded-full"
-                disabled={sending || !input.trim()}
-                onClick={() => sendMessage(input)}
-                aria-label="Send message"
-              >
-                <ArrowUp />
-              </Button>
-            </div>
+              <InputGroup className="rounded-2xl bg-card">
+                <InputGroupTextarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      e.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  disabled={sending}
+                  rows={1}
+                  aria-label="Message"
+                  placeholder="Describe your course, or answer the question above…"
+                  className="max-h-40 min-h-12 px-4 py-3"
+                />
+                <InputGroupAddon align="block-end">
+                  <InputGroupButton
+                    variant="outline"
+                    size="icon-sm"
+                    className="rounded-full"
+                    disabled={sending}
+                    aria-label="Attach a text file"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Paperclip />
+                  </InputGroupButton>
+                  <ChatToolsMenu
+                    available={availableTools}
+                    enabled={enabledTools}
+                    disabled={sending}
+                    onToggle={(id) =>
+                      setEnabledTools((current) => {
+                        const next = new Set(current);
+                        if (!next.delete(id)) next.add(id);
+                        return next;
+                      })
+                    }
+                  />
+                  <InputGroupButton
+                    type="submit"
+                    variant="default"
+                    size="icon-sm"
+                    className="ml-auto rounded-full"
+                    disabled={sending || !input.trim()}
+                    aria-label="Send message"
+                  >
+                    <ArrowUp />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+            </form>
             <p className="text-center text-xs text-muted-foreground">
               Attachments are read as plain text (.txt/.md). AI can make mistakes. Review before publishing.
             </p>

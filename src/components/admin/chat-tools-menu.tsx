@@ -2,17 +2,9 @@
 
 import { Plus } from "lucide-react";
 import { CHAT_TOOLS, type ChatToolId } from "@/lib/chat-tools";
-import { Button } from "@/components/ui/button";
+import { InputGroupButton } from "@/components/ui/input-group";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
-
-function SwitchLook({ on }: { on: boolean }) {
-  return (
-    <span aria-hidden className={cn("flex h-5.5 w-9.5 shrink-0 items-center rounded-full p-0.5 transition-colors", on ? "justify-end bg-primary" : "justify-start bg-input")}>
-      <span className="size-4.5 rounded-full bg-background shadow-sm" />
-    </span>
-  );
-}
+import { Switch } from "@/components/ui/switch";
 
 // The chat's "+" button. It opens upward and lists the tools the company allows, each with an
 // on/off switch. The switches are the only place that shows what is on.
@@ -32,9 +24,9 @@ export function ChatToolsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" disabled={disabled} aria-label="Tools">
+        <InputGroupButton variant="outline" size="icon-sm" className="rounded-full" disabled={disabled} aria-label="Tools">
           <Plus />
-        </Button>
+        </InputGroupButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-80">
         <DropdownMenuLabel>Tools</DropdownMenuLabel>
@@ -57,7 +49,7 @@ export function ChatToolsMenu({
                 <span className="text-sm font-medium text-foreground">{tool.label}</span>
                 <span className="text-xs text-muted-foreground">{tool.description}</span>
               </span>
-              <SwitchLook on={on} />
+              <Switch checked={on} tabIndex={-1} aria-hidden className="pointer-events-none" />
             </DropdownMenuItem>
           );
         })}

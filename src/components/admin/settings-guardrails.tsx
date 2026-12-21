@@ -2,8 +2,8 @@
 
 import type { AiGuardrails } from "@/types/proposed";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
-import { SettingRow, SettingsCard, Switch, fieldCls } from "./settings-parts";
+import { SettingRow, SettingsCard, Switch } from "./settings-parts";
+import { SelectField } from "@/components/ui/select-field";
 
 const ALWAYS_ON = [
   "Only https pages that a search returned can be read. Internal and private addresses are refused.",
@@ -29,22 +29,10 @@ export function GuardrailsCard({ value, canEdit, onChange }: { value: AiGuardrai
           <Switch label="Remove invented links" checked={value.unknownLinks} disabled={!canEdit} onChange={(v) => set({ unknownLinks: v })} />
         </SettingRow>
         <SettingRow title="Searches per chat message" text="The most searches the AI may run for one message.">
-          <select aria-label="Searches per chat message" className={cn(fieldCls, "w-24")} value={value.maxSearches} disabled={!canEdit} onChange={(e) => set({ maxSearches: Number(e.target.value) })}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
+          <SelectField aria-label="Searches per chat message" className="w-24" value={value.maxSearches} disabled={!canEdit} onChange={(v) => set({ maxSearches: Number(v) })} options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }))} />
         </SettingRow>
         <SettingRow title="Page reads per chat message" text="The most pages the AI may open for one message. 0 turns page reading off.">
-          <select aria-label="Page reads per chat message" className={cn(fieldCls, "w-24")} value={value.maxPageReads} disabled={!canEdit} onChange={(e) => set({ maxPageReads: Number(e.target.value) })}>
-            {[0, 1, 2, 3].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
+          <SelectField aria-label="Page reads per chat message" className="w-24" value={value.maxPageReads} disabled={!canEdit} onChange={(v) => set({ maxPageReads: Number(v) })} options={[0, 1, 2, 3].map((n) => ({ value: n, label: String(n) }))} />
         </SettingRow>
       </div>
 

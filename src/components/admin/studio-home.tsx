@@ -12,6 +12,7 @@ import { StateButton } from "@/components/ui/state-button";
 import { cn } from "@/lib/utils";
 import { timeAgo } from "./parts";
 import { StudioHeader, outlineBtn } from "./studio-parts";
+import { SelectField, type SelectOption } from "@/components/ui/select-field";
 
 // Figma "Studio · 1 Describe the course" (62:1600). One prompt box, four options, up to five attached files; below
 // it templates (they fill the prompt, since the frames name no template route) and the drafts in progress.
@@ -30,14 +31,12 @@ const TEMPLATE_TONES = [
   { tile: "bg-success-tint text-success", icon: BookOpen },
 ];
 
-function Pill({ label, value, onChange, children }: { label: string; value: string | number; onChange: (v: string) => void; children: React.ReactNode }) {
+function Pill({ label, value, onChange, options }: { label: string; value: string | number; onChange: (v: string) => void; options: readonly SelectOption[] }) {
   return (
-    <label className="flex items-center gap-1.5 rounded-lg bg-secondary px-3 py-1.75 text-xs has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+    <div className="flex items-center gap-1.5 rounded-lg bg-secondary px-3 py-1.75 text-xs">
       <span className="text-muted-foreground">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="bg-transparent font-medium text-foreground outline-none">
-        {children}
-      </select>
-    </label>
+      <SelectField look="inline" aria-label={label} className="text-xs" value={value} onChange={onChange} options={options} />
+    </div>
   );
 }
 
@@ -150,29 +149,10 @@ export function StudioHomeScreen() {
         <div className="relative flex w-full max-w-195 flex-col gap-4 rounded-2xl bg-card p-5 text-foreground">
           <textarea ref={briefRef} value={brief} onChange={(e) => setBrief(e.target.value)} rows={2} aria-label="Describe the course" placeholder="e.g. Practical AI use at work: writing good prompts, protecting customer data and checking AI output." className="min-h-12 w-full resize-none bg-transparent text-[15px] leading-6 outline-none placeholder:text-muted-foreground" />
           <div className="flex flex-wrap gap-2">
-            <Pill label="Audience" value={audience} onChange={setAudience}>
-              {AUDIENCES.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </Pill>
-            <Pill label="Length" value={moduleCount} onChange={(v) => setModuleCount(Number(v))}>
-              {[2, 3, 4, 5, 6].map((n) => (
-                <option key={n} value={n}>
-                  {n} modules
-                </option>
-              ))}
-            </Pill>
-            <Pill label="Language" value={language} onChange={(v) => setLanguage(v as Language)}>
-              <option value="en">English</option>
-              <option value="de">German</option>
-            </Pill>
-            <Pill label="Tone" value={tone} onChange={(v) => setTone(v as StudioTone)}>
-              {TONES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </Pill>
+            <Pill label="Audience" value={audience} onChange={setAudience} options={AUDIENCES.map((a) => ({ value: a, label: a }))} />
+            <Pill label="Length" value={moduleCount} onChange={(v) => setModuleCount(Number(v))} options={[2, 3, 4, 5, 6].map((n) => ({ value: n, label: `${n} modules` }))} />
+            <Pill label="Language" value={language} onChange={(v) => setLanguage(v as Language)} options={[{ value: "en", label: "English" }, { value: "de", label: "German" }]} />
+            <Pill label="Tone" value={tone} onChange={(v) => setTone(v as StudioTone)} options={TONES.map((t) => ({ value: t.id, label: t.label }))} />
           </div>
           {files.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label="Attached files">

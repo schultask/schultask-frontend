@@ -10,7 +10,8 @@ import { StateButton } from "@/components/ui/state-button";
 import { GuardrailsCard } from "./settings-guardrails";
 import { cn } from "@/lib/utils";
 import { dayLabel } from "./parts";
-import { LoadState, SettingsBody, SettingRow, SettingsCard, Switch, fieldCls, useSettingsDoc, useSettingsRole } from "./settings-parts";
+import { LoadState, SettingsBody, SettingRow, SettingsCard, Switch, useSettingsDoc, useSettingsRole } from "./settings-parts";
+import { SelectField } from "@/components/ui/select-field";
 
 // Figma "Admin · Settings · Data & privacy" (39:1319). The frame has its own left nav and page header; the
 // other two settings screens use tabs, so this one uses the same tabs and keeps the save area as a row on top.
@@ -114,13 +115,7 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
       </SettingsCard>
 
       <SettingsCard title="Data retention" subtitle="How long learner results are kept before they are anonymised.">
-        <select aria-label="Data retention" className={fieldCls} value={f.retentionMonths} disabled={!canEdit} onChange={(e) => setF({ ...f, retentionMonths: Number(e.target.value) })}>
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {m} months
-            </option>
-          ))}
-        </select>
+        <SelectField aria-label="Data retention" value={f.retentionMonths} disabled={!canEdit} onChange={(v) => setF({ ...f, retentionMonths: Number(v) })} options={months.map((m) => ({ value: m, label: `${m} months` }))} />
       </SettingsCard>
 
       <SettingsCard title="AI use" subtitle="Control what AI may do with your content.">

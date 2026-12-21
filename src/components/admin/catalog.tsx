@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { StateButton } from "@/components/ui/state-button";
 import { cn } from "@/lib/utils";
+import { SelectField } from "@/components/ui/select-field";
 
 // Figma "Admin · Catalog" (66:1618) and "Request add-on dialog" (86:3490). The frames have no preview drawer, so
 // that one is a plain side sheet built from the same detail payload as the hero. Filters, hero and cards all read
@@ -398,7 +399,7 @@ export function AdminCatalog() {
     setLanguage("");
     setMaxMinutes(0);
   };
-  const dropdown = "flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-[13px] text-muted-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50";
+  const dropdown = "flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-[13px] text-muted-foreground ";
 
   return (
     <PageFrame>
@@ -429,27 +430,14 @@ export function AdminCatalog() {
           </button>
         ))}
         <span className="flex-1" />
-        <label className={dropdown}>
+        <div className={dropdown}>
           Language
-          <select value={language} onChange={(e) => setLanguage(e.target.value as Language | "")} className="bg-transparent font-medium text-foreground outline-none">
-            <option value="">DE + EN</option>
-            {(data?.availableLanguages ?? ["de", "en"]).map((l) => (
-              <option key={l} value={l}>
-                {l === "de" ? "German" : "English"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={dropdown}>
+          <SelectField look="inline" aria-label="Language" value={language} onChange={(v) => setLanguage(v as Language | "")} options={[{ value: "", label: "DE + EN" }, ...(data?.availableLanguages ?? ["de", "en"]).map((l) => ({ value: l, label: l === "de" ? "German" : "English" }))]} />
+        </div>
+        <div className={dropdown}>
           Length
-          <select value={maxMinutes} onChange={(e) => setMaxMinutes(Number(e.target.value))} className="bg-transparent font-medium text-foreground outline-none">
-            {LENGTHS.map((l) => (
-              <option key={l.value} value={l.value}>
-                {l.label}
-              </option>
-            ))}
-          </select>
-        </label>
+          <SelectField look="inline" aria-label="Length" value={maxMinutes} onChange={(v) => setMaxMinutes(Number(v))} options={LENGTHS} />
+        </div>
       </div>
 
       {failed ? (
