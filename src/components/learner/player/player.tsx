@@ -8,6 +8,7 @@ import type { Enrollment } from "@/types/shared";
 import type { LessonMeta, LessonStatus } from "@/types/proposed";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
+import { AcknowledgementContext } from "@/components/lesson-content-body";
 import { coursesLabel } from "@/lib/roles";
 import { formatDay } from "@/lib/learner-data";
 import { useLearnerCourse } from "@/lib/use-learner-course";
@@ -214,6 +215,7 @@ function PlayerContent() {
   const { user, authFetch } = useAuth();
   const { view, setView, error, retry } = useLearnerCourse(param);
   const [doneIds, setDoneIds] = useState<Set<string>>(new Set());
+  const [confirmedHere, setConfirmedHere] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [autoplay, setAutoplay] = useState(false);
@@ -353,7 +355,14 @@ function PlayerContent() {
     } catch (err) {
       // A lesson with a minimum time says how long is left (the server counts from when it was opened).
       const left = err instanceof ApiError && err.details?.code === "minimum_time" ? err.details.retryAfterSeconds : undefined;
-      setSaveError(left ? `Take a little more time with this lesson. You can continue in ${left} seconds.` : "Couldn't save your progress. Try again.");
+      const unconfirmed = err instanceof ApiError && err.details?.code === "blocks_incomplete";
+      setSaveError(
+        left
+          ? `Take a little more time with this lesson. You can continue in ${left} seconds.`
+          : unconfirmed
+            ? "Confirm the statement in this lesson first."
+            : "Couldn't save your progress. Try again.",
+      );
       return false;
     } finally {
       setSaving(false);
@@ -373,6 +382,15 @@ function PlayerContent() {
       } catch {}
       return !v;
     });
+  };
+
+  const acknowledgement = {
+    acknowledged: new Set([...(view.acknowledgedBlockIds ?? []), ...confirmedHere]),
+    confirm: async (blockId: string) => {
+      await authFetch(`/enrollments/${view.id}/lessons/${activeId}/blocks/${blockId}/acknowledge`, { method: "POST" });
+      setConfirmedHere((prev) => new Set(prev).add(blockId));
+      setSaveError(null);
+    },
   };
 
   const outlineProps = { flat, statuses, activeId, meta: view.lessonMeta, onPick: go };
@@ -438,6 +456,7 @@ function PlayerContent() {
   );
 
   return (
+    <AcknowledgementContext.Provider value={acknowledgement}>
     <div className="flex h-dvh flex-col bg-background">
       <header className="flex h-15 shrink-0 items-center gap-3 border-b border-border bg-card px-4 sm:gap-4 sm:px-6">
         <BackLink />
@@ -556,6 +575,7 @@ function PlayerContent() {
         </SheetContent>
       </Sheet>
     </div>
+    </AcknowledgementContext.Provider>
   );
 }
 

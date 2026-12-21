@@ -37,6 +37,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 type CourseWithModules = Course & { modules: CourseModule[] };
 
@@ -332,6 +333,7 @@ function BlockCard({
   const { authFetch, authUpload } = useAuth();
   const [contentUrl, setContentUrl] = useState(block.contentUrl ?? "");
   const [body, setBody] = useState(textBody(block));
+  const [ackText, setAckText] = useState(textExtras(block).text ? String(textExtras(block).text) : "");
   const [minSeconds, setMinSeconds] = useState(String(textMinSeconds(block) || ""));
   const initialQuiz = quizContent(block);
   const [questions, setQuestions] = useState<QuizQuestion[]>(initialQuiz.questions);
@@ -347,6 +349,7 @@ function BlockCard({
     setContentUrl(block.contentUrl ?? "");
     setBody(textBody(block));
     setMinSeconds(String(textMinSeconds(block) || ""));
+    setAckText(textExtras(block).text ? String(textExtras(block).text) : "");
     const q = quizContent(block);
     setQuestions(q.questions);
     setPassingScorePct(q.passingScorePct);
@@ -365,6 +368,11 @@ function BlockCard({
           body: { contentJson: { ...textExtras(block), body: nextBody } },
         }),
       );
+  }
+
+  function saveAckText() {
+    if (ackText.trim() !== String(textExtras(block).text ?? "").trim())
+      run(() => authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: { text: ackText.trim() } } }));
   }
 
   // Minimum time on this block, in seconds. Empty or 0 removes the rule.
@@ -497,7 +505,7 @@ function BlockCard({
             </div>
           )}
 
-          {(block.type === "image" || block.type === "video") && (
+          {(block.type === "image" || block.type === "video" || block.type === "audio") && (
             <div className="flex flex-col gap-2">
               {block.contentKey ? (
                 <ProtectedMedia
@@ -512,7 +520,7 @@ function BlockCard({
                 <Input
                   ref={fileInputRef}
                   type="file"
-                  accept={block.type === "image" ? "image/*" : "video/*"}
+                  accept={`${block.type}/*`}
                   disabled={busy}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -524,9 +532,25 @@ function BlockCard({
             </div>
           )}
 
-          {block.type === "file" && (
+          {block.type === "acknowledgement" && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`content-url-${block.id}`}>Content URL</Label>
+              <Label htmlFor={`ack-text-${block.id}`}>Statement the learner confirms</Label>
+              <Textarea
+                id={`ack-text-${block.id}`}
+                value={ackText}
+                onChange={(e) => setAckText(e.target.value)}
+                onBlur={saveAckText}
+                disabled={busy}
+                rows={3}
+                placeholder="I have read and understood the company rules."
+              />
+              <p className="text-xs text-muted-foreground">The lesson cannot be finished until the learner confirms. Leave it empty to turn the rule off.</p>
+            </div>
+          )}
+
+          {(block.type === "file" || block.type === "embed") && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`content-url-${block.id}`}>{block.type === "embed" ? "Embed address (YouTube or Vimeo, https)" : "Content URL"}</Label>
               <Input
                 id={`content-url-${block.id}`}
                 value={contentUrl}

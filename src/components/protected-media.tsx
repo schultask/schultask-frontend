@@ -18,7 +18,7 @@ export function ProtectedMedia({
   className,
 }: {
   src: string;
-  type: "image" | "video";
+  type: "image" | "video" | "audio";
   alt?: string;
   className?: string;
 }) {
@@ -54,6 +54,7 @@ export function ProtectedMedia({
     return <div className={cn("skeleton rounded-lg", className ?? "h-48 w-full")} />;
   }
 
+  if (type === "audio") return <audio src={objectUrl} controls className={cn("w-full", className)} />;
   return type === "image" ? (
     // eslint-disable-next-line @next/next/no-img-element -- source is a local object URL, next/image can't handle that.
     <img src={objectUrl} alt={alt ?? ""} className={cn("rounded-lg", className)} />

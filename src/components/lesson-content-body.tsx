@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import DOMPurify from "dompurify";
 import { ExternalLink } from "lucide-react";
 import type { Lesson, LessonBlock } from "@/types/shared";
 import { ProtectedMedia } from "@/components/protected-media";
+import { EMBED_HOSTS, isAllowedEmbedUrl } from "@/lib/embed-hosts";
+import { Button } from "@/components/ui/button";
 
 // DOMPurify needs a real DOM (window/document) — its Node/SSR entry point
 // exports a factory with no .sanitize until one is supplied. Sanitizing
@@ -27,7 +29,52 @@ const CONTENT_LABEL: Record<LessonBlock["type"], string> = {
   quiz: "Take quiz",
   file: "Download file",
   image: "View image",
+  audio: "Play audio",
+  embed: "Open video",
+  acknowledgement: "Confirm",
 };
+
+// The player provides this so an acknowledgement block can be confirmed. Without it (the admin preview)
+// the statement is shown but cannot be confirmed.
+export const AcknowledgementContext = createContext<{ acknowledged: Set<string>; confirm: (blockId: string) => Promise<void> } | null>(null);
+
+function AcknowledgementBlock({ block }: { block: LessonBlock }) {
+  const ctx = useContext(AcknowledgementContext);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const text = (block.contentJson as { text?: string } | null)?.text?.trim() ?? "";
+  if (!text) return <p className="text-sm text-muted-foreground">No statement written for this block yet.</p>;
+  const done = ctx?.acknowledged.has(block.id) ?? false;
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <p className="text-sm leading-relaxed text-foreground">{text}</p>
+      {done ? (
+        <p role="status" className="text-sm font-medium text-success">Confirmed</p>
+      ) : (
+        <>
+          <Button
+            className="w-fit"
+            disabled={!ctx || busy}
+            onClick={async () => {
+              setBusy(true);
+              setFailed(false);
+              try {
+                await ctx?.confirm(block.id);
+              } catch {
+                setFailed(true);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            I have read and understood this
+          </Button>
+          {failed && <p role="alert" className="text-xs text-destructive">Could not save your confirmation. Try again.</p>}
+        </>
+      )}
+    </div>
+  );
+}
 
 function textBody(block: LessonBlock): string {
   const json = block.contentJson;
@@ -55,7 +102,27 @@ export function LessonBlockBody({
   mediaSrc: string | null;
   mediaClassName?: string;
 }) {
-  if (block.type === "image" || block.type === "video") {
+  if (block.type === "acknowledgement") return <AcknowledgementBlock block={block} />;
+
+  if (block.type === "embed") {
+    return isAllowedEmbedUrl(block.contentUrl) ? (
+      <div className="aspect-video w-full overflow-hidden rounded-lg border border-border">
+        <iframe
+          src={block.contentUrl!}
+          title={title}
+          className="size-full"
+          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="fullscreen"
+          allowFullScreen
+        />
+      </div>
+    ) : (
+      <p className="text-sm text-muted-foreground">This embed is not available. It must be an https address on {EMBED_HOSTS.join(", ")}.</p>
+    );
+  }
+
+  if (block.type === "image" || block.type === "video" || block.type === "audio") {
     if (mediaSrc) {
       return (
         <ProtectedMedia

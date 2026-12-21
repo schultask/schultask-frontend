@@ -201,6 +201,7 @@ export type LearnerCourseView = EnrollmentWithCourseDetail & {
   topicTags: string[]; // authored tags shown in the course hero, e.g. "Compliance"
   learningOutcomes: string[];
   lessonMeta: Record<string, LessonMeta>; // keyed by lessonId
+  acknowledgedBlockIds?: string[]; // acknowledgement blocks the learner already confirmed
   currentLessonId: string | null;
   // The UI words the requirement ("Finish all 5 lessons…") from these numbers.
   certificate: { available: boolean; requiredLessonCount: number; finalQuizPassMarkPct: number | null };
