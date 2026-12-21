@@ -342,10 +342,14 @@ function PlayerContent() {
 
       <div className="flex min-h-0 flex-1">
         <div className="relative flex min-w-0 flex-1 flex-col bg-muted lg:gap-4 lg:p-6">
-          <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card lg:rounded-2xl lg:border lg:border-foreground/15 lg:shadow-sm">
-            <ScrollArea viewportRef={mainRef} className="flex-1">
-              {stage}
-            </ScrollArea>
+          <main className={cn("flex min-h-0 flex-1 flex-col", !paged && "overflow-hidden bg-card lg:rounded-2xl lg:border lg:border-foreground/15 lg:shadow-sm")}>
+            {paged ? (
+              stage
+            ) : (
+              <ScrollArea viewportRef={mainRef} className="flex-1">
+                {stage}
+              </ScrollArea>
+            )}
           </main>
 
           {focus && (

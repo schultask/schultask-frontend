@@ -102,7 +102,7 @@ export function ReadingLesson({
 
   return (
     <div className={cn("grid min-h-0 flex-1 gap-8 lg:grid-cols-[minmax(0,1fr)_260px]", className)}>
-      <div className="flex min-h-0 min-w-0 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-col rounded-2xl border border-foreground/15 bg-card px-5 pt-3 pb-4 shadow-sm sm:px-6">
         <ScrollArea viewportRef={scroller} className="flex-1">
           <div className="m-auto flex w-full flex-col gap-4 py-2">
         {pages.length === 0 && <p className="text-sm text-muted-foreground">This lesson has no content yet.</p>}
