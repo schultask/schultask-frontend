@@ -4,7 +4,6 @@ import { Eyebrow } from "./section-head";
 import { Reveal } from "./reveal";
 import { d } from "./mockups/mock-ui";
 import type { Content } from "./content";
-import { Glow } from "./glow";
 
 function Node({ title, sub, className }: { title: string; sub: string; className?: string }) {
   return (
@@ -22,8 +21,7 @@ function Arrow({ className }: { className?: string }) {
 
 export function Security({ t }: { t: Content["security"] }) {
   return (
-    <section id="security" className="relative isolate overflow-hidden scroll-mt-16 border-y border-border bg-card py-12 md:py-24">
-      <Glow corners="tr-bl" />
+    <section id="security" className="scroll-mt-16 border-y border-border bg-card py-12 md:py-24">
       <Reveal container className="flex flex-col gap-8 md:gap-14">
         <div className="rv flex flex-col items-start gap-3.5">
           <Eyebrow>{t.eyebrow}</Eyebrow>

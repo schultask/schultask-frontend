@@ -32,7 +32,7 @@ function LearnerCardMock({ t }: { t: Content["hero"]["mock"] }) {
 export function Hero({ t }: { t: Content["hero"] }) {
   return (
     <section className="relative isolate overflow-hidden ">
-      <Glow corners="tr-bl" />
+      <Glow waves={[{ side: "right", at: 22, palette: "warm" }, { side: "left", at: 70, palette: "cool" }]} />
       <Container className="relative flex flex-col items-start gap-5 py-10 md:items-center md:gap-7 md:py-[72px]">
         <Chip className="rv-load" style={d(0)}>
           <ShieldCheck className="size-3.5" aria-hidden />

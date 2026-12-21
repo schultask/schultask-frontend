@@ -18,7 +18,7 @@ const SHOTS = [
 export function Showcase({ t }: { t: Content["showcase"] }) {
   return (
     <section id="product" className="relative isolate overflow-hidden hidden scroll-mt-24 py-24 md:block">
-      <Glow corners="tr-bl" />
+      <Glow waves={[{ side: "right", at: 40, palette: "cool" }]} />
       <Container className="flex flex-col gap-24">
         {t.map((row, i) => {
           const shot = SHOTS[i];

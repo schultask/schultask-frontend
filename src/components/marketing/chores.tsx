@@ -12,7 +12,7 @@ import { Glow } from "./glow";
 export function Chores({ t }: { t: Content["chores"] }) {
   return (
     <section id="platform" className="relative isolate overflow-hidden scroll-mt-24 py-12 md:py-24">
-      <Glow corners="tl-br" />
+      <Glow waves={[{ side: "left", at: 40, palette: "warm" }]} />
       <Reveal container className="flex flex-col gap-5 lg:flex-row lg:gap-16">
         <div className="flex flex-col gap-5 md:gap-6 lg:w-[456px] lg:shrink-0">
           <div className="flex flex-col items-start gap-3.5">
