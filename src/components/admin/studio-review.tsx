@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { PublishDialog } from "./studio-publish";
 import { StudioHeader, outlineBtn } from "./studio-parts";
 import { RegenerateButton } from "./regenerate-button";
+import { PicturesToAdd, pendingPictures } from "./pictures-to-add";
 
 // Figma "Studio · 3 Review and edit" (63:1600): outline on the left, the selected lesson in the middle, the
 // assistant and quality checks on the right. Text edits and renames use the builder's existing routes, and so do
@@ -184,6 +185,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
   const [asking, setAsking] = useState<LessonProposalAction | null>(null);
   const [assistError, setAssistError] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [picturesOpen, setPicturesOpen] = useState(false);
   const [published, setPublished] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -278,6 +280,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
   const otherBlocks = lesson?.l.blocks.filter((b) => b !== block) ?? [];
   const builderHref = lesson ? `/admin/courses/${courseId}/lessons/${lesson.l.id}` : `/admin/courses/${courseId}`;
   const meta = lesson ? review.lessonMeta[lesson.l.id] : undefined;
+  const pictures = pendingPictures(review.modules);
   const warnings = review.checks.filter((c) => c.severity === "warning").length;
   const blockers = review.checks.filter((c) => c.severity === "blocker").length;
   const chipTone = review.status === "draft" && review.aiGenerated;
@@ -415,12 +418,18 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
               </li>
             ))}
           </ul>
+          {pictures.length > 0 && (
+            <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => setPicturesOpen(true)}>
+              Add pictures ({pictures.length})
+            </Button>
+          )}
           <p className={cn("rounded-[10px] p-3 text-xs font-medium", blockers ? "bg-destructive-tint text-destructive" : warnings ? "bg-warning-tint text-warning" : "bg-success-tint text-success")}>
             {blockers ? `Fix ${blockers} ${blockers === 1 ? "problem" : "problems"} before publishing` : warnings ? `Fix ${warnings} ${warnings === 1 ? "warning" : "warnings"} before publishing` : "Ready to publish"}
           </p>
         </aside>
       </div>
 
+      <PicturesToAdd courseId={courseId} items={pictures} open={picturesOpen} onOpenChange={setPicturesOpen} onChanged={load} />
       <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} courseId={courseId} title={review.title} onOpenLesson={setSelected} onPublished={(r) => { setPublished(`Published as version ${r.version}${r.emailedCount ? ` · ${r.emailedCount} people were emailed` : ""}.`); setTimeout(() => setPublishOpen(false), 1200); void load(); }} />
       </div>
     </div>
