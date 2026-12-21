@@ -444,6 +444,7 @@ export function AdminAnalytics() {
                         <th className="w-28 pb-3 font-medium">Completed</th>
                         <th className="w-52 pb-3 font-medium">Avg. progress</th>
                         <th className="w-28 pb-3 font-medium">Status</th>
+                        <th className="w-28 pb-3 font-medium"><span className="sr-only">Answers</span></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -470,6 +471,11 @@ export function AdminAnalytics() {
                               </span>
                             </td>
                             <td className="py-3">{status && <Chip tone={status.tone}>{status.label}</Chip>}</td>
+                            <td className="py-3 text-right">
+                              <Link href={`/analytics/${c.courseId}/responses`} className="text-[13px] font-medium text-primary hover:underline">
+                                Answers
+                              </Link>
+                            </td>
                           </tr>
                         );
                       })}

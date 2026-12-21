@@ -72,6 +72,8 @@ export function resolveShellRoute(pathname: string): NavKey | null {
   }
   // Course Studio (/admin/studio, /admin/studio/[id]) is part of the builder.
   if (pathname.startsWith("/admin/studio")) return "builder";
+  // The survey and essay answers of one course (/analytics/[id]/responses) belong to Analytics.
+  if (pathname.startsWith("/analytics/")) return "analytics";
   const item = NAV_ITEMS.find((entry) =>
     entry.prefixMatch ? pathname.startsWith(entry.href) : pathname === entry.href,
   );
