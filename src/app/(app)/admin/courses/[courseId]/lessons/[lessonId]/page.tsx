@@ -644,7 +644,7 @@ function BlockCard({
           </span>
           <span className="text-sm font-medium text-foreground">{CONTENT_TYPE_LABEL[block.type]}</span>
           <div className="flex-1" />
-          {(block.type === "interactive" || block.type === "quiz" || block.type === "practice" || (block.type === "text" && textExtras(block).variant !== "cards")) && (
+          {(block.type === "interactive" || block.type === "quiz" || block.type === "practice" || (block.type === "text" && textExtras(block).variant !== "cards" && textExtras(block).variant !== "steps")) && (
             <RegenerateButton
               compact
               title="Regenerate this block"

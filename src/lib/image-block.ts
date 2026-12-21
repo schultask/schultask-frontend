@@ -6,6 +6,9 @@ export type ImageSize = "small" | "medium" | "full";
 // Stored in LessonBlock.contentJson of an "image" block, next to its uploaded file.
 export type ImageOptions = { alt: string; caption: string; align: ImageAlign; size: ImageSize };
 
+// The wide banner at the top of a lesson. It shows edge to edge with rounded corners, whatever size is set.
+export const isHeroImage = (block: Pick<LessonBlock, "contentJson">) => asRecord(block.contentJson).role === "hero";
+
 const ALIGNS: readonly ImageAlign[] = ["left", "center", "right"];
 const SIZES: readonly ImageSize[] = ["small", "medium", "full"];
 

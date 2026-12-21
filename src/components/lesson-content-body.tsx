@@ -12,7 +12,7 @@ import { ProtectedMedia } from "@/components/protected-media";
 import { EMBED_HOSTS, isAllowedEmbedUrl } from "@/lib/embed-hosts";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { IMAGE_ALIGN_CLASS, IMAGE_SIZE_CLASS, imageHotspots, imageOptions, imagePlaceholder } from "@/lib/image-block";
+import { IMAGE_ALIGN_CLASS, IMAGE_SIZE_CLASS, imageHotspots, imageOptions, imagePlaceholder, isHeroImage } from "@/lib/image-block";
 import { interactiveContent } from "@/lib/interactive";
 import { HotspotLayer, InteractiveBody } from "@/components/interactive-body";
 
@@ -138,8 +138,8 @@ export function LessonBlockBody({
     if (mediaSrc && block.type === "image") {
       const image = imageOptions(block);
       return (
-        <figure className={cn("flex flex-col gap-2", IMAGE_SIZE_CLASS[image.size], IMAGE_ALIGN_CLASS[image.align])}>
-          <div className="relative">
+        <figure className={cn("flex flex-col gap-2", isHeroImage(block) ? "w-full" : [IMAGE_SIZE_CLASS[image.size], IMAGE_ALIGN_CLASS[image.align]])}>
+          <div className={cn("relative", isHeroImage(block) && "overflow-hidden rounded-2xl")}>
             <ProtectedMedia type="image" src={mediaSrc} alt={image.alt || title} className={mediaClassName ?? "h-auto w-full"} />
             <HotspotLayer hotspots={imageHotspots(block)} />
           </div>
@@ -148,7 +148,7 @@ export function LessonBlockBody({
       );
     }
     const placeholder = block.type === "image" ? imagePlaceholder(block) : null;
-    if (placeholder) return <ImagePlaceholder placeholder={placeholder} caption={imageOptions(block).caption} hint="Learners do not see this box. Add the picture in the lesson editor." />;
+    if (placeholder) return <ImagePlaceholder hero={isHeroImage(block)} placeholder={placeholder} caption={imageOptions(block).caption} hint="Learners do not see this box. Add the picture in the lesson editor." />;
     if (mediaSrc) {
       return <ProtectedMedia type={block.type} src={mediaSrc} alt={title} className={mediaClassName ?? "w-full"} />;
     }

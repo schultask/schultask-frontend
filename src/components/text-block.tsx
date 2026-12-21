@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 // TEXT_VARIANTS is a Record over every variant, so adding a variant to TextBlockJson fails to compile
 // until it has a renderer here.
 
-export const textBodyClass = "rich-content text-[15px] leading-[1.55] text-muted-foreground";
+export const textBodyClass = "rich-content text-[17px] leading-[1.65] text-muted-foreground";
 export const cardClass = "rounded-xl border border-border bg-card px-4 py-3.5";
 
 type Variant = NonNullable<TextBlockJson["variant"]>;
@@ -67,6 +67,33 @@ const TEXT_VARIANTS: Record<Variant, (block: LessonBlock, json: TextBlockJson) =
     </div>
   ),
   self_check: (block) => <SelfCheck block={block} />,
+  statement: (_block, json) =>
+    json.body ? (
+      <div className="rounded-2xl bg-primary/10 px-6 py-6">
+        <SanitizedHtml html={json.body} className="rich-content text-2xl leading-snug font-bold text-foreground" />
+      </div>
+    ) : null,
+  quote: (_block, json) =>
+    json.body ? (
+      <blockquote className="flex flex-col gap-2 border-l-4 border-primary py-1 pl-5">
+        <SanitizedHtml html={json.body} className="rich-content text-xl leading-snug text-foreground italic" />
+        {json.label && <cite className="text-sm text-muted-foreground not-italic">{json.label}</cite>}
+      </blockquote>
+    ) : null,
+  steps: (_block, json) => (
+    <ol className="flex flex-col">
+      {(json.items ?? []).map((item, i, all) => (
+        <li key={item.title} className="relative flex gap-4 pb-5 last:pb-0">
+          <span className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">{i + 1}</span>
+          {i < all.length - 1 && <span aria-hidden className="absolute top-8 bottom-0 left-4 w-0.5 -translate-x-1/2 bg-border" />}
+          <div className="flex min-w-0 flex-col gap-0.5 pt-1">
+            <p className="text-base font-bold text-foreground">{item.title}</p>
+            <p className="text-[15px] leading-normal text-muted-foreground">{item.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  ),
 };
 
 export function TextBlockBody({ block }: { block: LessonBlock }) {
