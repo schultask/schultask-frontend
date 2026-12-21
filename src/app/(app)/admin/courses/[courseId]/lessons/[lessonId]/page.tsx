@@ -48,6 +48,22 @@ import { Textarea } from "@/components/ui/textarea";
 
 type CourseWithModules = Course & { modules: CourseModule[] };
 
+const withoutKey = (obj: Record<string, unknown>, key: string) => Object.fromEntries(Object.entries(obj).filter(([k]) => k !== key));
+
+// Where an AI-written part came from in the author's document, or that the document does not back it.
+function SourceNote({ extras }: { extras: Record<string, unknown> }) {
+  const source = extras.source as { document?: string; quote?: string } | undefined;
+  if (source?.quote)
+    return (
+      <p className="rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+        <span className="font-semibold text-foreground">Source{source.document ? `: ${source.document}` : ""}.</span> “{source.quote}”
+      </p>
+    );
+  if (extras.unsourced === true)
+    return <p className="rounded-lg bg-warning-tint px-3 py-2 text-xs font-medium text-warning">Your document does not back this part. Check it, or edit the text to clear this note.</p>;
+  return null;
+}
+
 // The text block's own fields besides the body (today: minSeconds), kept when the body is saved.
 function textExtras(block: LessonBlock): Record<string, unknown> {
   const json = block.contentJson;
@@ -543,7 +559,8 @@ function BlockCard({
       run(() =>
         authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, {
           method: "PATCH",
-          body: { contentJson: { ...textExtras(block), body: nextBody } },
+          // Editing a part the document did not back counts as checking it, so the warning goes away.
+          body: { contentJson: { ...withoutKey(textExtras(block), "unsourced"), body: nextBody } },
         }),
       );
   }
@@ -682,6 +699,7 @@ function BlockCard({
                   saveBody(html);
                 }}
               />
+              <SourceNote extras={textExtras(block)} />
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`min-seconds-${block.id}`}>Minimum time (seconds, 0 = none)</Label>
                 <Input id={`min-seconds-${block.id}`} inputMode="numeric" className="w-40" placeholder="0" value={minSeconds} disabled={busy} onChange={(e) => setMinSeconds(e.target.value)} onBlur={saveMinSeconds} />
