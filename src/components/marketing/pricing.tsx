@@ -11,7 +11,7 @@ import { Glow } from "./glow";
 export function Pricing({ t }: { t: Content["pricing"] }) {
   return (
     <section id="pricing" className="relative isolate overflow-hidden scroll-mt-16 py-12 md:py-24">
-      <Glow waves={[{ side: "right", at: 28, palette: "cool" }]} />
+      <Glow waves={[{ side: "right", at: 28 }]} />
       <Reveal container className="flex flex-col items-center gap-10 md:gap-14">
         <SectionHead
           chip={t.chip}

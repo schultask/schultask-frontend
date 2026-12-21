@@ -7,7 +7,7 @@ import { Glow } from "./glow";
 export function HowItWorks({ t }: { t: Content["how"] }) {
   return (
     <section className="relative isolate overflow-hidden py-12 md:py-24">
-      <Glow waves={[{ side: "left", at: 45, palette: "warm" }]} />
+      <Glow waves={[{ side: "left", at: 45 }]} />
       <Reveal container className="flex flex-col gap-7 lg:flex-row lg:gap-[72px]">
         <div className="flex flex-col items-start gap-4 lg:w-[360px] lg:shrink-0">
           <div className="rv"><Eyebrow>{t.eyebrow}</Eyebrow></div>

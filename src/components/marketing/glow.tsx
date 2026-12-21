@@ -1,25 +1,48 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 // Grainy coloured waves that hang off the side of a section like a flag, as in the pitch deck. A wave fades out at
-// both ends, so it never touches a section edge and never ends in a straight cut. Sections pick where theirs sit,
-// and sides alternate down the page. Each wave ripples slowly, and only while it is on screen.
+// both ends, so it never touches a section edge. Sections only say which side and roughly how far down. Everything
+// else is drawn at random on each visit: size, colours, gradient direction, how many ribbons, how much of the wave
+// shows (from a fifth to all of it) and how it ripples. While you watch, the form keeps changing slowly.
 // Put it as the first child of a section with `relative isolate overflow-hidden`.
-export type WaveSpec = { side: "left" | "right"; at: number; palette: "warm" | "cool" };
+export type WaveSpec = { side: "left" | "right"; at: number };
 
-// Colours run from one end of the wave to the other.
-const STOPS = {
-  warm: ["#ffe27a", "#ffa8dc", "#c9a8ff", "#98f0ff"],
-  cool: ["#d25cff", "#8df0ff", "#ffe27a", "#ffa8dc"],
-};
+const COLOURS = ["#ffe27a", "#ffc58a", "#ffa8dc", "#ff8fcf", "#c9a8ff", "#d25cff", "#9ab8ff", "#98f0ff", "#a6f5d4"];
 
-// Two ribbons per wave: a wide pale one behind and a narrower, stronger one in front, with their ripples out of step.
-const RIBBONS = [
-  { depth: 0.7, amp: 0.08, alpha: 0.62, phase: 0, shift: 0 },
-  { depth: 0.46, amp: 0.1, alpha: 0.88, phase: 1.7, shift: 2 },
-];
+type Ribbon = { depth: number; amp: number; alpha: number; phase: number; k1: number; k2: number; speed: number; shift: number };
+type Look = { colours: string[]; angle: number; ribbons: Ribbon[]; width: number; height: number; visible: number; top: number };
+
+const between = (a: number, b: number) => a + Math.random() * (b - a);
+
+function randomLook(at: number): Look {
+  const pool = [...COLOURS].sort(() => Math.random() - 0.5);
+  const count = Math.random() < 0.4 ? 3 : 2;
+  const height = between(0.5, 0.85);
+  // Kept inside the section, so the wave fades out before it reaches an edge.
+  const top = Math.min(98 - height * 50, Math.max(2 + height * 50, at + between(-12, 12)));
+  return {
+    colours: pool.slice(0, Math.random() < 0.5 ? 3 : 4),
+    angle: between(0, Math.PI * 2),
+    ribbons: Array.from({ length: count }, (_, i) => ({
+      depth: between(0.78, 0.9) - i * between(0.2, 0.3),
+      amp: between(0.06, 0.15),
+      alpha: i === 0 ? between(0.45, 0.65) : between(0.65, 0.9),
+      phase: between(0, 6.3),
+      k1: between(4, 9),
+      k2: between(10, 18),
+      speed: between(0.7, 1.4),
+      shift: Math.floor(between(0, 4)),
+    })),
+    width: between(0.7, 1.35),
+    height,
+    visible: Math.random() < 0.15 ? between(0.2, 0.45) : between(0.45, 1),
+    top,
+  };
+}
+
 const FEATHER = 18; // soft edge, in pixels of the small drawing
 const PASSES = 7;
 const SAMPLES = 32;
@@ -33,29 +56,42 @@ function makeGrain(size: number) {
 }
 
 // Drawn for the right side. The left side is the same drawing flipped with CSS.
-function draw(canvas: HTMLCanvasElement, small: HTMLCanvasElement, grain: Uint8Array, palette: keyof typeof STOPS, t: number) {
+function draw(canvas: HTMLCanvasElement, small: HTMLCanvasElement, grain: Uint8Array, look: Look, t: number) {
   const W = canvas.width;
   const H = canvas.height;
   const w = small.width;
   const h = small.height;
   const sctx = small.getContext("2d")!;
   sctx.clearRect(0, 0, w, h);
-  const colours = STOPS[palette];
-  for (const r of RIBBONS) {
-    const g = sctx.createLinearGradient(w, 0, w - w * r.depth, h);
-    for (let i = 0; i < colours.length; i++) g.addColorStop(i / (colours.length - 1), colours[(i + r.shift) % colours.length]);
+  const n = look.colours.length;
+  for (const r of look.ribbons) {
+    // The gradient turns slowly and its colours drift along it.
+    const angle = look.angle + 0.35 * Math.sin(t * 0.12 + r.phase);
+    const reach = 0.4 * Math.hypot(w, h);
+    const [dx, dy] = [Math.cos(angle) * reach, Math.sin(angle) * reach];
+    const g = sctx.createLinearGradient(w * 0.6 - dx, h * 0.5 - dy, w * 0.6 + dx, h * 0.5 + dy);
+    let last = -0.02;
+    for (let i = 0; i < n; i++) {
+      const at = Math.min(1, Math.max(last + 0.02, i / (n - 1) + 0.1 * Math.sin(t * 0.2 + i * 1.3 + r.phase)));
+      g.addColorStop(Math.min(1, at), look.colours[(i + r.shift) % n]);
+      last = at;
+    }
     sctx.fillStyle = g;
     sctx.globalAlpha = 1 - Math.pow(1 - r.alpha, 1 / PASSES);
+    // The form itself changes: how deep it hangs, where its bulge sits and how fast it ripples all drift.
+    const hang = 1 + 0.22 * Math.sin(t * 0.11 + r.phase);
+    const skew = 0.7 + 0.3 * Math.sin(t * 0.05 + r.phase * 3);
+    const k1 = r.k1 + 1.2 * Math.sin(t * 0.06 + r.phase);
     for (let p = 0; p < PASSES; p++) {
       const offset = (p / (PASSES - 1) - 0.5) * FEATHER;
       sctx.beginPath();
       sctx.moveTo(w + 10, -10);
       for (let s = 0; s <= SAMPLES; s++) {
         const u = s / SAMPLES;
-        const bump = Math.pow(Math.sin(Math.PI * Math.pow(u, 0.85)), 1.1); // 0 at both ends
-        const ripple = Math.sin(u * 7 - t * 1.1 + r.phase) * 0.6 + Math.sin(u * 15 + t * 0.8 + r.phase * 2) * 0.4;
-        const depth = r.depth * w * bump + r.amp * w * ripple * Math.sqrt(bump) + offset * Math.min(1, bump * 4);
-        sctx.lineTo(w - Math.max(0, depth), u * h);
+        const bump = Math.pow(Math.sin(Math.PI * Math.pow(u, skew)), 1.1); // 0 at both ends
+        const ripple = Math.sin(u * k1 - t * r.speed + r.phase) * 0.6 + Math.sin(u * r.k2 + t * r.speed * 0.7 + r.phase * 2) * 0.4;
+        const depth = r.depth * hang * w * bump + r.amp * w * ripple * Math.sqrt(bump) + offset * Math.min(1, bump * 4);
+        sctx.lineTo(w - Math.min(w * 0.98, Math.max(0, depth)), u * h);
       }
       sctx.lineTo(w + 10, h + 10);
       sctx.closePath();
@@ -81,16 +117,19 @@ function draw(canvas: HTMLCanvasElement, small: HTMLCanvasElement, grain: Uint8A
   ctx.putImageData(img, 0, 0);
 }
 
-function Wave({ side, at, palette, seed }: WaveSpec & { seed: number }) {
+function Wave({ side, at }: WaveSpec) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // Chosen after the page loads, never on the server, so the page and its first paint always agree.
+  const [look, setLook] = useState<Look | null>(null);
+  useEffect(() => setLook(randomLook(at)), [at]);
 
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
+    if (!canvas || !look) return;
     const small = document.createElement("canvas");
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let grain = new Uint8Array(0);
-    let t = seed;
+    let t = Math.random() * 40;
     let frame = 0;
     let last = 0;
     let visible = false;
@@ -102,14 +141,14 @@ function Wave({ side, at, palette, seed }: WaveSpec & { seed: number }) {
       small.width = Math.max(1, Math.round(width * SCALE));
       small.height = Math.max(1, Math.round(height * SCALE));
       grain = makeGrain(canvas.width * canvas.height);
-      draw(canvas, small, grain, palette, t);
+      draw(canvas, small, grain, look, t);
     };
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       if (now - last < 40) return; // about 25 frames a second is plenty for a slow wave
       t += (now - last) / 1000 || 0;
       last = now;
-      draw(canvas, small, grain, palette, t);
+      draw(canvas, small, grain, look, t);
     };
     const play = () => {
       if (still || frame || !visible) return;
@@ -134,15 +173,22 @@ function Wave({ side, at, palette, seed }: WaveSpec & { seed: number }) {
       resize.disconnect();
       watch.disconnect();
     };
-  }, [palette, seed]);
+  }, [look]);
 
+  if (!look) return null;
+  // `visible` is the share of the wave that shows. The rest sits off the edge of the page.
+  const hidden = `${(1 - look.visible) * 100}%`;
   return (
     <canvas
       ref={ref}
       aria-hidden
-      style={{ top: `${at}%` }}
-      // On a phone the wave is a thin strip, so it never sits behind the text.
-      className={cn("absolute h-[min(75%,560px)] w-[clamp(72px,21vw,320px)] -translate-y-1/2 dark:opacity-40", side === "right" ? "right-0" : "left-0 -scale-x-100")}
+      style={{
+        top: `${look.top}%`,
+        height: `min(${Math.round(look.height * 100)}%, ${Math.round(look.height * 700)}px)`,
+        width: `clamp(${Math.round(72 * look.width)}px, ${(21 * look.width).toFixed(1)}vw, ${Math.round(320 * look.width)}px)`,
+        translate: `${side === "right" ? "" : "-"}${hidden} -50%`,
+      }}
+      className={cn("glow-wave absolute dark:opacity-40", side === "right" ? "right-0" : "left-0 -scale-x-100")}
     />
   );
 }
@@ -151,7 +197,7 @@ export function Glow({ waves, className }: { waves: WaveSpec[]; className?: stri
   return (
     <div aria-hidden className={cn("pointer-events-none absolute inset-0 -z-10", className)}>
       {waves.map((wave, i) => (
-        <Wave key={i} {...wave} seed={i * 3} />
+        <Wave key={i} {...wave} />
       ))}
     </div>
   );
