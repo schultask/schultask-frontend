@@ -17,6 +17,7 @@ import { PublishDialog } from "./studio-publish";
 import { StudioHeader, outlineBtn } from "./studio-parts";
 import { COURSE_CHANGES, RegenerateButton } from "./regenerate-button";
 import { CourseHistory } from "./course-history";
+import { CourseSources } from "./course-sources";
 import { PicturesToAdd, pendingPictures } from "./pictures-to-add";
 
 // Figma "Studio · 3 Review and edit" (63:1600): outline on the left, the selected lesson in the middle, the
@@ -301,6 +302,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
               {status === "saving" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : status === "saved" ? <Check className="size-3.5" aria-hidden /> : <AlertCircle className="size-3.5" aria-hidden />}
               {status === "saving" ? "Saving…" : status === "error" ? "Not saved. Try again." : "All changes saved"}
             </p>
+            <CourseSources courseId={courseId} />
             {review.status === "draft" && <CourseHistory courseId={courseId} onRestored={() => { setSelected(null); void load(); }} />}
             {review.status === "draft" && (
               <RegenerateButton
