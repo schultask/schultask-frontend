@@ -42,6 +42,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RegenerateButton } from "@/components/admin/regenerate-button";
+import { LessonHistory } from "@/components/admin/lesson-history";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -995,10 +996,11 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
             <Badge variant="secondary">
               {blocks.length === 0 ? "No content yet" : `${blocks.length} block${blocks.length === 1 ? "" : "s"}`}
             </Badge>
+            {!blocks.some((b) => b.type === "quiz") && <LessonHistory moduleId={moduleId} lessonId={lessonId} disabled={busy} onRestored={load} />}
             {!blocks.some((b) => b.type === "quiz") && (
               <RegenerateButton
                 title="Regenerate lesson"
-                warning="The AI writes the whole lesson again with all its blocks. The blocks you have now are replaced."
+                warning="The AI writes the whole lesson again with all its blocks. The blocks you have now are replaced, and kept under Earlier versions."
                 disabled={busy}
                 onRegenerate={(instruction) => run(() => authFetch(`/ai/lessons/${lessonId}/regenerate`, { method: "POST", body: { instruction } }))}
               />
