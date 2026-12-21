@@ -89,6 +89,15 @@ function newQuestion(): QuizQuestion {
   };
 }
 
+function newTrueFalse(): QuizQuestion {
+  const yes = crypto.randomUUID();
+  return { id: crypto.randomUUID(), prompt: "", type: "single", options: [{ id: yes, text: "True" }, { id: crypto.randomUUID(), text: "False" }], correctOptionId: yes };
+}
+
+function newTyped(type: "text" | "numeric"): QuizQuestion {
+  return { id: crypto.randomUUID(), prompt: "", type, options: [], ...(type === "text" ? { acceptedAnswers: [""] } : {}) };
+}
+
 // A small distance threshold on the pointer sensor keeps a plain click (in
 // an input, on a delete button, etc.) from being swallowed as a drag — only
 // an actual drag gesture on the handle starts one. Same pattern as the
@@ -211,6 +220,7 @@ function QuizEditor({
     <div className="flex flex-col gap-3">
       {questions.map((question, qIndex) => {
         const isMultiple = question.type === "multiple";
+        const typed = question.type === "text" || question.type === "numeric";
         return (
           <div key={question.id} className="rounded-md border border-border p-3">
             <div className="flex items-center gap-2">
@@ -232,7 +242,55 @@ function QuizEditor({
               </Button>
             </div>
 
-            <div className="mt-2 flex items-center gap-1">
+            {question.type === "text" && (
+              <div className="mt-2 flex flex-col gap-1.5">
+                <Label htmlFor={`accepted-${question.id}`}>Accepted answers (separate with ;)</Label>
+                <Input
+                  id={`accepted-${question.id}`}
+                  value={(question.acceptedAnswers ?? []).join("; ")}
+                  onChange={(e) => updateQuestion(question.id, { acceptedAnswers: e.target.value.split(";").map((a) => a.trimStart()) })}
+                  disabled={busy}
+                  placeholder="112; one one two"
+                />
+                <p className="text-xs text-muted-foreground">Capitals and extra spaces are ignored.</p>
+              </div>
+            )}
+
+            {question.type === "numeric" && (
+              <div className="mt-2 flex flex-wrap items-end gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={`number-${question.id}`}>Correct number</Label>
+                  <Input
+                    id={`number-${question.id}`}
+                    inputMode="decimal"
+                    defaultValue={question.numericAnswer ?? ""}
+                    onChange={(e) => {
+                      const n = Number(e.target.value.replace(",", "."));
+                      updateQuestion(question.id, { numericAnswer: e.target.value.trim() !== "" && Number.isFinite(n) ? n : undefined });
+                    }}
+                    disabled={busy}
+                    className="w-32"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={`tolerance-${question.id}`}>Allowed difference</Label>
+                  <Input
+                    id={`tolerance-${question.id}`}
+                    inputMode="decimal"
+                    defaultValue={question.tolerance ?? ""}
+                    placeholder="0"
+                    onChange={(e) => {
+                      const n = Number(e.target.value.replace(",", "."));
+                      updateQuestion(question.id, { tolerance: e.target.value.trim() !== "" && Number.isFinite(n) && n > 0 ? n : undefined });
+                    }}
+                    disabled={busy}
+                    className="w-32"
+                  />
+                </div>
+              </div>
+            )}
+
+            {!typed && <div className="mt-2 flex items-center gap-1">
               <Button
                 type="button"
                 variant={isMultiple ? "ghost" : "secondary"}
@@ -251,9 +309,9 @@ function QuizEditor({
               >
                 Multiple answers
               </Button>
-            </div>
+            </div>}
 
-            <div className="mt-2 flex flex-col gap-1.5">
+            {!typed && <div className="mt-2 flex flex-col gap-1.5">
               {question.options.map((option) => {
                 const isCorrect = isMultiple
                   ? (question.correctOptionIds ?? []).includes(option.id)
@@ -298,21 +356,29 @@ function QuizEditor({
                 <Plus />
                 Add option
               </Button>
-            </div>
+            </div>}
           </div>
         );
       })}
 
-      <Button
-        variant="secondary"
-        size="sm"
-        className="w-fit"
-        disabled={busy}
-        onClick={() => onChange([...questions, newQuestion()])}
-      >
-        <Plus />
-        Add question
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newQuestion()])}>
+          <Plus />
+          Add question
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newTrueFalse()])}>
+          <Plus />
+          True / false
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newTyped("text")])}>
+          <Plus />
+          Fill in
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newTyped("numeric")])}>
+          <Plus />
+          Number
+        </Button>
+      </div>
     </div>
   );
 }

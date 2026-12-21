@@ -115,7 +115,7 @@ export type Lesson = {
 // `type` defaults to "single" when absent, so quiz data written before
 // multi-select existed keeps behaving exactly as it did.
 export type QuizOption = { id: string; text: string };
-export type QuizQuestionType = "single" | "multiple";
+export type QuizQuestionType = "single" | "multiple" | "text" | "numeric";
 export type QuizQuestion = {
   id: string;
   prompt: string;
@@ -123,6 +123,10 @@ export type QuizQuestion = {
   type?: QuizQuestionType;
   correctOptionId?: string;
   correctOptionIds?: string[];
+  // text: typed answers that count as right. numeric: the right number and how far off is still right.
+  acceptedAnswers?: string[];
+  numericAnswer?: number;
+  tolerance?: number;
 };
 export type QuizContent = { questions: QuizQuestion[]; passingScorePct?: number; /** Absent or 0 = unlimited attempts. */ maxAttempts?: number };
 

@@ -230,7 +230,7 @@ export type QuizSubmitResultDetail = QuizSubmitResult & {
 };
 // Per-question feedback shown right after answering inside a knowledge check.
 // POST /enrollments/:id/lessons/:lessonId/blocks/:blockId/quiz-answer { questionId, answer } → QuizAnswerFeedback
-export type QuizAnswerFeedback = { questionId: string; correct: boolean; correctOptionIds: string[]; explanation: string };
+export type QuizAnswerFeedback = { questionId: string; correct: boolean; correctOptionIds: string[]; correctAnswerText?: string[]; explanation: string };
 
 // ───────────────────────────── certificates ─────────────────────────────
 

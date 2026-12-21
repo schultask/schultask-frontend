@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { LessonHeader, type LessonChip } from "./parts";
 import { cn } from "@/lib/utils";
@@ -301,7 +302,9 @@ export function QuizLesson({
   const fb = feedback[question.id];
   const checked = question.id in feedback;
   const last = step === questions.length - 1;
-  const answered = selected.length > 0;
+  const typed = question.type === "text" || question.type === "numeric";
+  const typedAnswer = typeof answers[question.id] === "string" ? (answers[question.id] as string) : "";
+  const answered = typed ? typedAnswer.trim() !== "" : selected.length > 0;
 
   function toggle(optionId: string) {
     if (checked) return;
@@ -343,8 +346,23 @@ export function QuizLesson({
       </div>
       <section className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card px-5 py-5 sm:px-6">
         <h2 className="text-xl leading-snug font-extrabold text-foreground">{question.prompt}</h2>
-        <p className="text-xs font-medium text-muted-foreground">{multiple ? "Select all that apply." : "Select one answer."}</p>
-        {question.options.map((option) => {
+        <p className="text-xs font-medium text-muted-foreground">
+          {question.type === "text" ? "Type your answer." : question.type === "numeric" ? "Type a number." : multiple ? "Select all that apply." : "Select one answer."}
+        </p>
+        {typed && (
+          <Input
+            aria-label="Your answer"
+            inputMode={question.type === "numeric" ? "decimal" : "text"}
+            autoComplete="off"
+            maxLength={200}
+            value={typedAnswer}
+            disabled={checked}
+            onChange={(e) => setAnswers((prev) => ({ ...prev, [question.id]: e.target.value }))}
+            onKeyDown={(e) => e.key === "Enter" && answered && !busy && void primary()}
+            className={cn(fb && (fb.correct ? "border-success" : "border-destructive"))}
+          />
+        )}
+        {!typed && question.options.map((option) => {
           const isSel = selected.includes(option.id);
           const isCorrect = !!fb && fb.correctOptionIds.includes(option.id);
           return (
@@ -364,6 +382,7 @@ export function QuizLesson({
       {fb && (
         <div role="status" className={cn("flex flex-col gap-1 rounded-xl px-4.5 py-3.5", fb.correct ? "bg-success-tint text-success" : "bg-destructive-tint text-destructive")}>
           <p className="text-sm font-extrabold">{fb.correct ? "Correct." : "Not quite."}</p>
+          {!fb.correct && typed && fb.correctAnswerText && fb.correctAnswerText.length > 0 && <p className="text-[13px] font-medium">Correct answer: {fb.correctAnswerText.join(", ")}</p>}
           {fb.explanation && <p className="text-[13px] leading-normal font-medium">{fb.explanation}</p>}
         </div>
       )}
