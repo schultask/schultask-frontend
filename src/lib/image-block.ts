@@ -35,3 +35,11 @@ export function imageHotspots(block: Pick<LessonBlock, "contentJson">): Hotspot[
   const pins = asRecord(block.contentJson).hotspots;
   return Array.isArray(pins) ? (pins as Hotspot[]) : [];
 }
+
+// A picture the AI asked for and nobody has added yet. The learner never gets such a block.
+export type ImagePlaceholder = { ratio: string; brief: string };
+
+export function imagePlaceholder(block: Pick<LessonBlock, "contentJson">): ImagePlaceholder | null {
+  const p = asRecord(asRecord(block.contentJson).placeholder);
+  return typeof p.ratio === "string" && typeof p.brief === "string" ? { ratio: p.ratio, brief: p.brief } : null;
+}

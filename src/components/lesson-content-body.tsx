@@ -1,5 +1,6 @@
 "use client";
 
+import { ImagePlaceholder } from "@/components/image-placeholder";
 import { PracticeBlock } from "@/components/practice-block";
 import { createContext, useContext, useEffect, useState } from "react";
 import DOMPurify from "dompurify";
@@ -9,7 +10,7 @@ import { ProtectedMedia } from "@/components/protected-media";
 import { EMBED_HOSTS, isAllowedEmbedUrl } from "@/lib/embed-hosts";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { IMAGE_ALIGN_CLASS, IMAGE_SIZE_CLASS, imageHotspots, imageOptions } from "@/lib/image-block";
+import { IMAGE_ALIGN_CLASS, IMAGE_SIZE_CLASS, imageHotspots, imageOptions, imagePlaceholder } from "@/lib/image-block";
 import { interactiveContent } from "@/lib/interactive";
 import { HotspotLayer, InteractiveBody } from "@/components/interactive-body";
 
@@ -144,6 +145,8 @@ export function LessonBlockBody({
         </figure>
       );
     }
+    const placeholder = block.type === "image" ? imagePlaceholder(block) : null;
+    if (placeholder) return <ImagePlaceholder placeholder={placeholder} caption={imageOptions(block).caption} hint="Learners do not see this box. Add the picture in the lesson editor." />;
     if (mediaSrc) {
       return <ProtectedMedia type={block.type} src={mediaSrc} alt={title} className={mediaClassName ?? "w-full"} />;
     }

@@ -26,7 +26,8 @@ import { useAuth } from "@/lib/auth-context";
 import { isManagerOrAdmin } from "@/lib/roles";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { imageHotspots, imageOptions, type Hotspot, type ImageOptions } from "@/lib/image-block";
+import { imageHotspots, imageOptions, imagePlaceholder, type Hotspot, type ImageOptions } from "@/lib/image-block";
+import { ImagePlaceholder } from "@/components/image-placeholder";
 import { interactiveContent, type InteractiveContent } from "@/lib/interactive";
 import { HotspotEditor, InteractiveEditor } from "@/components/admin/interactive-editor";
 import { CompoundQuestionFields, isCompound, newEssay, newFillBlank, newHotspot, newMarkWords, newMatch, newOrder, newPersonality, newSurvey, promptPatch, type LessonImage } from "@/components/admin/question-kinds-editor";
@@ -737,6 +738,8 @@ function BlockCard({
                   src={`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}/content`}
                   className={block.type === "image" ? "max-h-64 w-auto max-w-full object-contain" : "h-48 w-full"}
                 />
+              ) : block.type === "image" && imagePlaceholder(block) ? (
+                <ImagePlaceholder placeholder={imagePlaceholder(block)!} caption={imageOptions(block).caption} hint="Upload a picture below. It replaces this box and learners only see it once it is there." />
               ) : (
                 <p className="text-xs text-muted-foreground">No {block.type} uploaded yet.</p>
               )}
