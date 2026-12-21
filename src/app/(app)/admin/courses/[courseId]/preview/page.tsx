@@ -247,6 +247,7 @@ function PreviewContent({ courseId }: { courseId: string }) {
               {/* A lesson without a quiz is shown in the same paged reader the learner gets. */}
               {!activeLesson.blocks.some((b) => b.type === "quiz") ? (
                 <ReadingLesson
+                  className="h-[68dvh] min-h-96 flex-none"
                   key={activeLesson.id}
                   lesson={activeLesson}
                   mediaSrc={(block) => (block.contentKey ? `/modules/${activeLesson.moduleId}/lessons/${activeLesson.id}/blocks/${block.id}/content` : null)}

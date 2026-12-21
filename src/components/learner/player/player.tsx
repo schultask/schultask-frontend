@@ -18,6 +18,7 @@ import { LessonBlockBody } from "@/components/lesson-content-body";
 import { Button } from "@/components/ui/button";
 import { LessonHeader, lessonChips, useLessonNote } from "./parts";
 import { ReadingLesson } from "./reading";
+import { cn } from "@/lib/utils";
 import { VideoLesson } from "./video";
 import { QuizLesson } from "./quiz";
 
@@ -245,14 +246,15 @@ function PlayerContent() {
   const mediaSrc = (blockId: string, hasKey: boolean) => (hasKey ? `/enrollments/${view.id}/lessons/${activeId}/blocks/${blockId}/content` : null);
   const quizBlock = active.lesson.blocks.find((b) => b.type === "quiz");
   const captions = kind === "video" && sortedBlocks(active.lesson).some((b) => b.type === "video" && (b.contentJson as { hasCaptions?: boolean } | null)?.hasCaptions);
-  const header = <LessonHeader crumbs={crumbs} title={active.lesson.title} chips={lessonChips(meta, captions ? ["Captions on"] : [])} />;
+  const header = <LessonHeader crumbs={crumbs} title={active.lesson.title} chips={lessonChips(meta, captions ? ["Captions on"] : [])} compact={kind !== "quiz" && kind !== "video"} />;
   const nextLessonText = next ? "Next lesson" : "Finish course";
   // Next is open once the lesson is done; a quiz must be passed first. Reading and video complete on Next.
   const nextBlocked = kind === "quiz" && !isDone;
   const statusText = saveError ?? (saving ? "Saving…" : isDone ? "Completed and saved" : kind === "quiz" ? "Pass the quiz to continue" : "Not completed yet");
 
+  const paged = kind !== "quiz" && kind !== "video";
   const stage = (
-    <div className="mx-auto flex w-full max-w-276 flex-1 flex-col px-4 py-6 sm:px-8">
+    <div className={cn("mx-auto flex w-full max-w-276 flex-1 flex-col px-4 py-6 sm:px-8", paged && "min-h-0")}>
       {kind === "quiz" && quizBlock ? (
         <QuizLesson
           key={activeId}
@@ -280,7 +282,7 @@ function PlayerContent() {
           onNext={() => goNext(false)}
         />
       ) : (
-        <div className="flex flex-1 flex-col gap-3.5">
+        <div className="flex min-h-0 flex-1 flex-col gap-3.5">
           {kind === "video" ? (
             <VideoLesson
               key={activeId}

@@ -47,15 +47,17 @@ export function ReadingLesson({
   lesson,
   mediaSrc,
   note,
+  className,
 }: {
   lesson: Lesson;
   mediaSrc: (block: LessonBlock) => string | null;
   note?: LessonNoteState;
+  className?: string;
 }) {
   const blocks = useMemo(() => explodeLongText(sortedBlocks(lesson)), [lesson]);
   const pages = useMemo(() => groupPages(blocks), [blocks]);
   const [page, setPage] = useState(0);
-  const top = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const last = Math.max(0, pages.length - 1);
   const current = Math.min(page, last);
   const steps = useMemo(
@@ -66,7 +68,7 @@ export function ReadingLesson({
   const go = useCallback(
     (n: number) => {
       setPage(Math.max(0, Math.min(last, n)));
-      top.current?.scrollIntoView({ block: "start" });
+      scroller.current?.scrollTo(0, 0);
     },
     [last],
   );
@@ -86,8 +88,10 @@ export function ReadingLesson({
   const blocksOnPage = pages[current] ?? [];
 
   return (
-    <div ref={top} className="grid scroll-mt-4 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="flex min-w-0 flex-col gap-4">
+    <div className={cn("grid min-h-0 flex-1 gap-8 lg:grid-cols-[minmax(0,1fr)_260px]", className)}>
+      <div className="flex min-h-0 min-w-0 flex-col">
+        <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className="m-auto flex w-full flex-col gap-4 py-2">
         {pages.length === 0 && <p className="text-sm text-muted-foreground">This lesson has no content yet.</p>}
         {pairSideBlocks(blocksOnPage).map((item) => {
           const first = Array.isArray(item) ? item[0] : item;
@@ -102,8 +106,10 @@ export function ReadingLesson({
             render(item)
           );
         })}
+          </div>
+        </div>
         {pages.length > 1 && (
-          <div className="sticky bottom-0 z-10 -mx-1 mt-2 flex items-center justify-between gap-3 border-t border-border bg-card px-1 py-3">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border pt-3">
             <Button variant="outline" onClick={() => go(current - 1)} disabled={current === 0} aria-label="Previous step">
               <ArrowLeft className="size-4" /> Back
             </Button>
@@ -121,7 +127,7 @@ export function ReadingLesson({
           </div>
         )}
       </div>
-      <aside className="flex flex-col gap-3">
+      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto max-lg:hidden">
         <StepList steps={steps} current={current} onPick={go} />
         {note?.available && (
           <section className={cn(card, "flex flex-col gap-1.5")}>
