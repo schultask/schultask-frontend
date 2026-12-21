@@ -4,8 +4,9 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, ListChecks, Loader2, Lock, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, TriangleAlert } from "lucide-react";
-import type { Enrollment } from "@/types/shared";
-import type { LessonMeta, LessonStatus } from "@/types/proposed";
+import type { Enrollment, LessonBlock, QuizAnswer } from "@/types/shared";
+import { PracticeCheckProvider } from "@/components/practice-block";
+import type { LessonMeta, LessonStatus, QuizAnswerFeedback } from "@/types/proposed";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
 import { AcknowledgementContext } from "@/components/lesson-content-body";
@@ -455,7 +456,11 @@ function PlayerContent() {
     </div>
   );
 
+  const practiceCheck = (block: LessonBlock, questionId: string, answer: QuizAnswer) =>
+    authFetch<QuizAnswerFeedback>(`/enrollments/${view.id}/lessons/${block.lessonId}/blocks/${block.id}/practice-answer`, { method: "POST", body: { questionId, answer } });
+
   return (
+    <PracticeCheckProvider value={practiceCheck}>
     <AcknowledgementContext.Provider value={acknowledgement}>
     <div className="flex h-dvh flex-col bg-background">
       <header className="flex h-15 shrink-0 items-center gap-3 border-b border-border bg-card px-4 sm:gap-4 sm:px-6">
@@ -576,6 +581,7 @@ function PlayerContent() {
       </Sheet>
     </div>
     </AcknowledgementContext.Provider>
+    </PracticeCheckProvider>
   );
 }
 

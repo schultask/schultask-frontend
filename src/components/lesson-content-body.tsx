@@ -1,5 +1,6 @@
 "use client";
 
+import { PracticeBlock } from "@/components/practice-block";
 import { createContext, useContext, useEffect, useState } from "react";
 import DOMPurify from "dompurify";
 import { ExternalLink } from "lucide-react";
@@ -37,6 +38,7 @@ const CONTENT_LABEL: Record<LessonBlock["type"], string> = {
   embed: "Open video",
   acknowledgement: "Confirm",
   interactive: "Open",
+  practice: "Practise",
 };
 
 // The player provides this so an acknowledgement block can be confirmed. Without it (the admin preview)
@@ -109,6 +111,7 @@ export function LessonBlockBody({
 }) {
   if (block.type === "acknowledgement") return <AcknowledgementBlock block={block} />;
   if (block.type === "interactive") return <InteractiveBody content={interactiveContent(block)} />;
+  if (block.type === "practice") return <PracticeBlock block={block} />;
 
   if (block.type === "embed") {
     return isAllowedEmbedUrl(block.contentUrl) ? (

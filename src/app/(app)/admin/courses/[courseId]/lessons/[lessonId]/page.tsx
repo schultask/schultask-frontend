@@ -613,7 +613,7 @@ function BlockCard({
     run(() =>
       authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, {
         method: "PATCH",
-        body: { contentJson: { questions, passingScorePct, ...(maxAttempts > 0 ? { maxAttempts } : {}) } },
+        body: { contentJson: block.type === "practice" ? { questions } : { questions, passingScorePct, ...(maxAttempts > 0 ? { maxAttempts } : {}) } },
       }),
     );
   }
@@ -643,7 +643,7 @@ function BlockCard({
           </span>
           <span className="text-sm font-medium text-foreground">{CONTENT_TYPE_LABEL[block.type]}</span>
           <div className="flex-1" />
-          {(block.type === "interactive" || block.type === "quiz" || (block.type === "text" && textExtras(block).variant !== "cards")) && (
+          {(block.type === "interactive" || block.type === "quiz" || block.type === "practice" || (block.type === "text" && textExtras(block).variant !== "cards")) && (
             <RegenerateButton
               compact
               title="Regenerate this block"
@@ -678,6 +678,16 @@ function BlockCard({
                 <Label htmlFor={`min-seconds-${block.id}`}>Minimum time (seconds, 0 = none)</Label>
                 <Input id={`min-seconds-${block.id}`} inputMode="numeric" className="w-40" placeholder="0" value={minSeconds} disabled={busy} onChange={(e) => setMinSeconds(e.target.value)} onBlur={saveMinSeconds} />
                 <p className="text-xs text-muted-foreground">Learners can finish the lesson only after this much time has passed since they opened it.</p>
+              </div>
+            </div>
+          )}
+
+          {block.type === "practice" && (
+            <div className="flex flex-col gap-3">
+              <p className="text-xs text-muted-foreground">Learners see if they are right at once and can try again. Practice is not scored and never blocks the lesson.</p>
+              <div onBlur={saveQuiz}>
+                <Label className="mb-2">Questions</Label>
+                <QuizEditor questions={questions} onChange={setQuestions} busy={busy} images={images} />
               </div>
             </div>
           )}

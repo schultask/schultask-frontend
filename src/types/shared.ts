@@ -4,7 +4,7 @@ export type HealthStatus = {
 };
 
 export type CourseStatus = "draft" | "published";
-export type LessonContentType = "video" | "text" | "quiz" | "file" | "image" | "audio" | "embed" | "acknowledgement" | "interactive";
+export type LessonContentType = "video" | "text" | "quiz" | "file" | "image" | "audio" | "embed" | "acknowledgement" | "interactive" | "practice";
 export type EnrollmentStatus = "not_started" | "in_progress" | "completed";
 export type LearningEventVerb =
   | "course_started"

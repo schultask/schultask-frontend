@@ -1,5 +1,7 @@
 "use client";
 
+import { PracticeCheckProvider } from "@/components/practice-block";
+import type { QuizAnswerFeedback } from "@/types/proposed";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -236,6 +238,11 @@ function PreviewContent({ courseId }: { courseId: string }) {
           {activeLesson ? (
             <div className="flex flex-col gap-4">
               <h2 className="font-display text-lg font-semibold text-foreground">{activeLesson.title}</h2>
+              <PracticeCheckProvider
+                value={(block, questionId, answer) =>
+                  authFetch<QuizAnswerFeedback>(`/modules/${activeLesson.moduleId}/lessons/${activeLesson.id}/blocks/${block.id}/practice-answer`, { method: "POST", body: { questionId, answer } })
+                }
+              >
               <LessonBlocksBody
                 lesson={activeLesson}
                 mediaSrc={(block) =>
@@ -245,6 +252,7 @@ function PreviewContent({ courseId }: { courseId: string }) {
                   <PreviewQuiz block={block} onDone={() => setAnsweredBlockIds((prev) => new Set(prev).add(block.id))} />
                 )}
               />
+              </PracticeCheckProvider>
 
               <div>
                 <Button

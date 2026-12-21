@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
 import type { Lesson, LessonBlock, QuizAnswer, QuizQuestion, QuizSubmitResult } from "@/types/shared";
 import type { LessonMeta, QuizAnswerFeedback, QuizSubmitResultDetail } from "@/types/proposed";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { LessonHeader, type LessonChip } from "./parts";
-import { EssayInput, HotspotInput, ListQuestionInput, isListAnswered, isListQuestion, isUngraded, listHint, listOf } from "./question-inputs";
+import { QuestionCard } from "./question-card";
+import { isListAnswered, isListQuestion, isUngraded, listOf } from "./question-inputs";
 import { cn } from "@/lib/utils";
 
 // Figma "Knowledge check" (14:113) and "Knowledge check result" (14:269): one question at a time with feedback
@@ -29,49 +28,6 @@ function quizContent(block: LessonBlock): { questions: QuizQuestion[]; passingSc
 
 const asList = (a: QuizAnswer | undefined) => (Array.isArray(a) ? a : a ? [a] : []);
 const isDetail = (r: QuizSubmitResult): r is QuizSubmitResultDetail => "byTopic" in r;
-
-function OptionRow({
-  option,
-  multiple,
-  selected,
-  locked,
-  correct,
-  wrong,
-  onToggle,
-}: {
-  option: QuizQuestion["options"][number];
-  multiple: boolean;
-  selected: boolean;
-  locked: boolean;
-  correct: boolean;
-  wrong: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <label
-      className={cn(
-        "flex items-center gap-3 rounded-[10px] border px-4 py-3.5 text-[15px] text-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
-        locked ? "cursor-default" : "cursor-pointer hover:bg-accent",
-        correct ? "border-2 border-success bg-success-tint font-bold" : wrong ? "border-2 border-destructive bg-destructive-tint font-bold" : selected ? "border-2 border-primary bg-primary-tint font-semibold" : "border-border bg-background font-medium",
-      )}
-    >
-      <input type={multiple ? "checkbox" : "radio"} className="sr-only" checked={selected} disabled={locked} onChange={onToggle} />
-      <span
-        aria-hidden
-        className={cn(
-          "flex size-5 shrink-0 items-center justify-center border-2",
-          multiple ? "rounded-md" : "rounded-full",
-          correct ? "border-success bg-success text-primary-foreground" : wrong ? "border-destructive bg-destructive text-white" : selected ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card",
-        )}
-      >
-        {(selected || correct) && <Check className="size-3" strokeWidth={3} />}
-      </span>
-      <span className="flex-1">{option.text}</span>
-      {correct && <Badge className="h-6 bg-success px-3 text-xs font-semibold text-primary-foreground">Correct</Badge>}
-      {wrong && <Badge className="h-6 bg-destructive px-3 text-xs font-semibold text-white">Not quite</Badge>}
-    </label>
-  );
-}
 
 export function QuizLesson({
   enrollmentId,
@@ -306,7 +262,6 @@ export function QuizLesson({
 
   // ── answering ──
   const question = questions[step];
-  const multiple = question.type === "multiple";
   const selected = asList(answers[question.id]);
   const fb = feedback[question.id];
   const checked = question.id in feedback;
@@ -318,14 +273,6 @@ export function QuizLesson({
   const essay = question.type === "essay";
   const hotspot = question.type === "hotspot";
   const answered = listed ? isListAnswered(question, answers[question.id]) : typed || essay || hotspot ? typedAnswer.trim() !== "" : selected.length > 0;
-
-  function toggle(optionId: string) {
-    if (checked) return;
-    setAnswers((prev) => ({
-      ...prev,
-      [question.id]: multiple ? (selected.includes(optionId) ? selected.filter((id) => id !== optionId) : [...selected, optionId]) : optionId,
-    }));
-  }
 
   async function primary() {
     // Questions without a right answer have nothing to check, so they go straight on.
@@ -364,67 +311,15 @@ export function QuizLesson({
           return <span key={q.id} className={cn("h-1.5 w-12 rounded-sm", f ? (f.correct ? "bg-success" : "bg-destructive") : i === step ? "bg-primary" : q.id in feedback || answers[q.id] ? "bg-primary/40" : "bg-muted")} />;
         })}
       </div>
-      <section className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card px-5 py-5 sm:px-6">
-        <h2 className="text-xl leading-snug font-extrabold text-foreground">{question.prompt}</h2>
-        <p className="text-xs font-medium text-muted-foreground">
-          {essay ? "Write your answer. It is saved for your manager and not scored." : ungraded ? "There is no right or wrong answer." : hotspot ? "Click the picture where the answer is." : listed ? listHint(question) : question.type === "text" ? "Type your answer." : question.type === "numeric" ? "Type a number." : multiple ? "Select all that apply." : "Select one answer."}
-        </p>
-        {listed && (
-          <ListQuestionInput
-            question={question}
-            value={listOf(question, answers[question.id])}
-            onChange={(next) => !checked && setAnswers((prev) => ({ ...prev, [question.id]: next }))}
-            locked={checked}
-            correct={fb ? fb.correct : null}
-          />
-        )}
-        {essay && <EssayInput value={typedAnswer} onChange={(v) => setAnswers((prev) => ({ ...prev, [question.id]: v }))} />}
-        {hotspot && question.imageBlockId && (
-          <HotspotInput
-            src={`/enrollments/${enrollmentId}/lessons/${lesson.id}/blocks/${question.imageBlockId}/content`}
-            value={typedAnswer}
-            locked={checked}
-            regions={fb?.regions}
-            onChange={(v) => setAnswers((prev) => ({ ...prev, [question.id]: v }))}
-          />
-        )}
-        {typed && (
-          <Input
-            aria-label="Your answer"
-            inputMode={question.type === "numeric" ? "decimal" : "text"}
-            autoComplete="off"
-            maxLength={200}
-            value={typedAnswer}
-            disabled={checked}
-            onChange={(e) => setAnswers((prev) => ({ ...prev, [question.id]: e.target.value }))}
-            onKeyDown={(e) => e.key === "Enter" && answered && !busy && void primary()}
-            className={cn(fb && (fb.correct ? "border-success" : "border-destructive"))}
-          />
-        )}
-        {!typed && !listed && !essay && !hotspot && question.options.map((option) => {
-          const isSel = selected.includes(option.id);
-          const isCorrect = !!fb && fb.correctOptionIds.includes(option.id);
-          return (
-            <OptionRow
-              key={option.id}
-              option={option}
-              multiple={multiple}
-              selected={isSel}
-              locked={checked}
-              correct={isCorrect}
-              wrong={!!fb && isSel && !isCorrect}
-              onToggle={() => toggle(option.id)}
-            />
-          );
-        })}
-      </section>
-      {fb && (
-        <div role="status" className={cn("flex flex-col gap-1 rounded-xl px-4.5 py-3.5", fb.correct ? "bg-success-tint text-success" : "bg-destructive-tint text-destructive")}>
-          <p className="text-sm font-extrabold">{fb.correct ? "Correct." : "Not quite."}</p>
-          {!fb.correct && !hotspot && (typed || listed) && fb.correctAnswerText && fb.correctAnswerText.length > 0 && <p className="text-[13px] font-medium">Correct answer: {fb.correctAnswerText.join(listed ? "; " : ", ")}</p>}
-          {fb.explanation && <p className="text-[13px] leading-normal font-medium">{fb.explanation}</p>}
-        </div>
-      )}
+      <QuestionCard
+        question={question}
+        value={answers[question.id]}
+        onChange={(next) => setAnswers((prev) => ({ ...prev, [question.id]: next }))}
+        feedback={fb}
+        checked={checked}
+        hotspotSrc={`/enrollments/${enrollmentId}/lessons/${lesson.id}/blocks/${question.imageBlockId}/content`}
+        onEnter={() => answered && !busy && void primary()}
+      />
       {error && <p className="text-sm text-destructive">{error}</p>}
       {actions(
         <Button variant="outline" className="h-10" disabled={step === 0 || busy} onClick={() => setStep(step - 1)}>
