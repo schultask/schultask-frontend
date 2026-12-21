@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useFeedbackAction } from "@/lib/use-feedback-action";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StateButton } from "@/components/ui/state-button";
+import { GuardrailsCard } from "./settings-guardrails";
 import { cn } from "@/lib/utils";
 import { dayLabel } from "./parts";
 import { LoadState, SettingsBody, SettingRow, SettingsCard, Switch, fieldCls, useSettingsDoc, useSettingsRole } from "./settings-parts";
@@ -62,8 +63,13 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
   const dirty = JSON.stringify(f) !== JSON.stringify(saved);
   const save = useFeedbackAction(
     useCallback(async () => {
-      const { draftingEnabled, uploadedDocumentsAllowed, webSearchEnabled } = f.ai;
-      const body = { retentionMonths: f.retentionMonths, ai: { draftingEnabled, uploadedDocumentsAllowed, webSearchEnabled }, leaderboard: f.leaderboard };
+      const { draftingEnabled, uploadedDocumentsAllowed, webSearchEnabled, guardrails } = f.ai;
+      const clean = (lines: string[]) => lines.map((l) => l.trim()).filter(Boolean);
+      const body = {
+        retentionMonths: f.retentionMonths,
+        ai: { draftingEnabled, uploadedDocumentsAllowed, webSearchEnabled, guardrails: { ...guardrails, blockedTerms: clean(guardrails.blockedTerms), blockedDomains: clean(guardrails.blockedDomains) } },
+        leaderboard: f.leaderboard,
+      };
       await authFetch("/company/privacy", { method: "PATCH", body });
       setSaved(f);
     }, [authFetch, f]),
@@ -140,6 +146,8 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
           View AI drafts log <ExternalLink className="size-3.5" aria-hidden />
         </button>
       </SettingsCard>
+
+      <GuardrailsCard value={f.ai.guardrails} canEdit={canEdit} onChange={(guardrails) => setF({ ...f, ai: { ...f.ai, guardrails } })} />
 
       <SettingsCard title="Leaderboard" subtitle="Decide who sees whose name.">
         <SettingRow title="Show leaderboard to learners">

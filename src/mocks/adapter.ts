@@ -196,10 +196,10 @@ const ROUTES: [method: string, pattern: string, handler: Handler][] = [
     return n >= 4 ? studio.aiJobCompleted : { ...studio.aiJobDrafting, progressPct: 20 + n * 15 };
   }],
   ["POST", "/ai/jobs/:id/cancel", () => undefined],
-  ["GET", "/ai/capabilities", () => ({ webSearch: true })],
+  ["GET", "/ai/capabilities", () => ({ tools: ["web_search"] })],
   ["POST", "/ai/chat", ({ body }) => ({
-    reply: body.webSearch ? "Mock reply with a source: https://example.org/guide" : "Thanks. Who are the learners?",
-    sources: body.webSearch ? [{ title: "AI literacy guide", url: "https://example.org/guide" }] : [],
+    reply: body.tools?.includes("web_search") ? "Mock reply with a source: https://example.org/guide" : "Thanks. Who are the learners?",
+    sources: body.tools?.includes("web_search") ? [{ title: "AI literacy guide", url: "https://example.org/guide" }] : [],
   })],
   ["POST", "/ai/attachments", () => ({ id: `att_${Date.now()}` })],
   ["POST", "/ai/lessons/:id/suggest", ({ body }) => ({ ...studio.lessonSuggestionShorten, action: body.action })],

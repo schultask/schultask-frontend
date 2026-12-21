@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowUp, Check, Copy, Globe, Paperclip, Sparkles } from "lucide-react";
+import type { ChatToolId } from "@/lib/chat-tools";
+import { ChatToolsMenu } from "@/components/admin/chat-tools-menu";
 import type { Course } from "@/types/shared";
 import { useAuth } from "@/lib/auth-context";
 import { isManagerOrAdmin } from "@/lib/roles";
@@ -108,8 +110,8 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
-  const [webSearchAvailable, setWebSearchAvailable] = useState(false);
-  const [webSearchOn, setWebSearchOn] = useState(false);
+  const [availableTools, setAvailableTools] = useState<ChatToolId[]>([]);
+  const [enabledTools, setEnabledTools] = useState<ReadonlySet<ChatToolId>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -118,8 +120,8 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
   }, [authFetch, courseId]);
 
   useEffect(() => {
-    authFetch<{ webSearch: boolean }>("/ai/capabilities")
-      .then((c) => setWebSearchAvailable(c.webSearch))
+    authFetch<{ tools: ChatToolId[] }>("/ai/capabilities")
+      .then((c) => setAvailableTools(c.tools))
       .catch(() => {});
   }, [authFetch]);
 
@@ -143,7 +145,7 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
     try {
       const { reply, sources } = await authFetch<{ reply: string; sources: ChatMessage["sources"] }>("/ai/chat", {
         method: "POST",
-        body: { messages: next.map(({ role, content }) => ({ role, content })), webSearch: webSearchAvailable && webSearchOn },
+        body: { messages: next.map(({ role, content }) => ({ role, content })), tools: availableTools.filter((id) => enabledTools.has(id)) },
       });
       setMessages([
         ...next,
@@ -261,20 +263,18 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
               >
                 <Paperclip />
               </Button>
-              {webSearchAvailable && (
-                <Button
-                  type="button"
-                  variant={webSearchOn ? "default" : "ghost"}
-                  size="sm"
-                  className="shrink-0 rounded-full"
-                  aria-pressed={webSearchOn}
-                  disabled={sending}
-                  onClick={() => setWebSearchOn((v) => !v)}
-                >
-                  <Globe />
-                  Search the web
-                </Button>
-              )}
+              <ChatToolsMenu
+                available={availableTools}
+                enabled={enabledTools}
+                disabled={sending}
+                onToggle={(id) =>
+                  setEnabledTools((current) => {
+                    const next = new Set(current);
+                    if (!next.delete(id)) next.add(id);
+                    return next;
+                  })
+                }
+              />
               <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -301,8 +301,8 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
               </Button>
             </div>
             <p className="text-center text-xs text-muted-foreground">
-              {webSearchAvailable && webSearchOn
-                ? "Web search is on. Only a few short search words are sent out, never your names or documents. AI can make mistakes — check the sources."
+              {enabledTools.has("web_search")
+                ? "Web search is on, and the AI uses it only when it needs to. Only a few short search words are sent out, never your names or documents. Check the sources."
                 : "Attachments are read as plain text (.txt/.md). AI can make mistakes — review before publishing."}
             </p>
 

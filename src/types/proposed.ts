@@ -550,12 +550,23 @@ export type CompanySettings = {
   certificateSigner: { name: string; title: string };
   defaults: { remindersOn: boolean; quizPassMarkPct: number };
 };
+// What an admin can change about the AI chat's guardrails. The fixed protections are not here.
+export type AiGuardrails = {
+  personalData: boolean;
+  injection: boolean;
+  unknownLinks: boolean;
+  maxSearches: number;
+  maxPageReads: number;
+  blockedTerms: string[];
+  blockedDomains: string[];
+};
+export type AiGuardrailLogEntry = { id: string; createdAt: IsoDateTime; user: string; tool: "web_search" | "read_web_page" | "reply"; rule: string; detail: string };
 export type PrivacySettings = {
   hosting: { region: string; processors: { name: string; purpose: string; region: string }[] };
   aiProvider: { name: string; mode: "test" | "eu_hosted" };
   retentionMonths: number;
   // webSearchAvailable is false when the server has no search service: the switch then does nothing.
-  ai: { draftingEnabled: boolean; uploadedDocumentsAllowed: boolean; webSearchEnabled: boolean; webSearchAvailable: boolean };
+  ai: { draftingEnabled: boolean; uploadedDocumentsAllowed: boolean; webSearchEnabled: boolean; webSearchAvailable: boolean; guardrails: AiGuardrails };
   leaderboard: { enabled: boolean; policy: LeaderboardPolicy };
   publicCertificateVerification: boolean;
   namedResultsForManagers?: boolean; // false (default): managers see totals only, named results are for admins
