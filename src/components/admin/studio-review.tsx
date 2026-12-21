@@ -186,6 +186,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
   const [assistError, setAssistError] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [picturesOpen, setPicturesOpen] = useState(false);
+  const [writing, setWriting] = useState(false);
   const [published, setPublished] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -319,6 +320,27 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
         }
       />
       <div className="mx-auto flex w-full max-w-336 flex-col gap-6 p-4 sm:p-8">
+      {review.outlineApproval && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg bg-primary-tint px-4 py-3 text-[13px] text-foreground">
+          <p className="min-w-0 flex-1">
+            <span className="font-semibold">Check the outline first.</span> Change titles, move lessons, add or remove them. When it fits, the AI writes the lessons.
+          </p>
+          <Button
+            disabled={writing}
+            onClick={async () => {
+              setWriting(true);
+              try {
+                const res = await authFetch<AiDraftStart>(`/courses/${courseId}/ai-draft/write`, { method: "POST" });
+                router.push(`/admin/studio/${courseId}?job=${res.jobId}`);
+              } catch {
+                setWriting(false);
+              }
+            }}
+          >
+            {writing ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />} Write the lessons
+          </Button>
+        </div>
+      )}
       {published && (
         <p role="status" className="rounded-lg bg-success-tint px-4 py-3 text-[13px] font-medium text-success">
           {published}{" "}
@@ -404,7 +426,8 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
             )}
           </div>
           <h3 className="text-[13px] font-semibold text-foreground">Quality checks</h3>
-          <ul className="flex flex-col gap-3 border-t border-border pt-3.5">
+          {review.outlineApproval && <p className="border-t border-border pt-3.5 text-xs text-muted-foreground">The checks start once the lessons are written.</p>}
+          <ul className="flex flex-col gap-3 border-t border-border pt-3.5" hidden={review.outlineApproval}>
             {review.checks.map((c) => (
               <li key={c.id} className="flex items-start gap-2.5">
                 <span className="mt-px shrink-0">{checkIcon(c)}</span>
@@ -423,7 +446,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
               Add pictures ({pictures.length})
             </Button>
           )}
-          <p className={cn("rounded-[10px] p-3 text-xs font-medium", blockers ? "bg-destructive-tint text-destructive" : warnings ? "bg-warning-tint text-warning" : "bg-success-tint text-success")}>
+          <p hidden={review.outlineApproval} className={cn("rounded-[10px] p-3 text-xs font-medium", blockers ? "bg-destructive-tint text-destructive" : warnings ? "bg-warning-tint text-warning" : "bg-success-tint text-success")}>
             {blockers ? `Fix ${blockers} ${blockers === 1 ? "problem" : "problems"} before publishing` : warnings ? `Fix ${warnings} ${warnings === 1 ? "warning" : "warnings"} before publishing` : "Ready to publish"}
           </p>
         </aside>

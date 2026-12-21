@@ -77,6 +77,7 @@ export function StudioHomeScreen() {
   const [moduleCount, setModuleCount] = useState(4);
   const [language, setLanguage] = useState<Language>("en");
   const [tone, setTone] = useState<StudioTone>("friendly");
+  const [reviewOutline, setReviewOutline] = useState(true);
   const [files, setFiles] = useState<Attached[]>([]);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -110,7 +111,7 @@ export function StudioHomeScreen() {
   const pending = files.some((f) => !f.id && !f.error);
   const start = useFeedbackAction(async () => {
     setError(null);
-    const body: AiDraftRequest = { brief: brief.trim(), audience, moduleCount, language, tone, attachmentIds: files.flatMap((f) => (f.id ? [f.id] : [])) };
+    const body: AiDraftRequest = { brief: brief.trim(), audience, moduleCount, language, tone, reviewOutline, attachmentIds: files.flatMap((f) => (f.id ? [f.id] : [])) };
     try {
       const res = await authFetch<AiDraftStart>("/courses/ai-draft", { method: "POST", body });
       router.push(`/admin/studio/${res.courseId}?job=${res.jobId}`);
@@ -175,6 +176,10 @@ export function StudioHomeScreen() {
             </button>
             <span className="text-xs text-muted-foreground">PDF, DOCX or text · up to {MAX_FILES} files</span>
             <span className="flex-1" />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={reviewOutline} onChange={(e) => setReviewOutline(e.target.checked)} className="size-4 accent-primary" />
+              Let me check the outline first
+            </label>
             <StateButton state={start.state} className="w-42" disabled={!brief.trim() || pending} labels={{ idle: "Generate course", loading: "Starting…", success: "Started" }} onClick={() => void start.run()} />
           </div>
           {error && (

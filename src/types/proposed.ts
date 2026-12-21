@@ -471,6 +471,7 @@ export type AiDraftRequest = {
   language: Language;
   tone: StudioTone;
   attachmentIds: string[]; // from the existing MinIO upload pattern; ≤ 20 MB each, PDF/DOCX/TXT
+  reviewOutline?: boolean; // stop after the outline, so the author approves it before any lesson is written
 };
 export type AiDraftStart = { jobId: string; courseId: string };
 // POST /ai/attachments (multipart, ≤ 20 MB, PDF/DOCX/TXT) → { id } to send in AiDraftRequest.attachmentIds. POST /ai/jobs/:id/cancel → 204.
@@ -515,6 +516,7 @@ export type StudioReview = {
   status: Course["status"];
   version: number;
   aiGenerated: boolean;
+  outlineApproval?: boolean; // the outline waits for the author, and no lesson is written yet
   reviewedLessonCount: number;
   lessonCount: number;
   modules: CourseModule[]; // existing nested shape, quiz answers INCLUDED (admin view)
