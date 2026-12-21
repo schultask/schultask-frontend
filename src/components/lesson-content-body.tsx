@@ -7,6 +7,8 @@ import type { Lesson, LessonBlock } from "@/types/shared";
 import { ProtectedMedia } from "@/components/protected-media";
 import { EMBED_HOSTS, isAllowedEmbedUrl } from "@/lib/embed-hosts";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { IMAGE_ALIGN_CLASS, IMAGE_SIZE_CLASS, imageOptions } from "@/lib/image-block";
 
 // DOMPurify needs a real DOM (window/document) — its Node/SSR entry point
 // exports a factory with no .sanitize until one is supplied. Sanitizing
@@ -123,15 +125,17 @@ export function LessonBlockBody({
   }
 
   if (block.type === "image" || block.type === "video" || block.type === "audio") {
-    if (mediaSrc) {
+    if (mediaSrc && block.type === "image") {
+      const image = imageOptions(block);
       return (
-        <ProtectedMedia
-          type={block.type}
-          src={mediaSrc}
-          alt={title}
-          className={mediaClassName ?? (block.type === "image" ? "max-h-96 w-auto max-w-full" : "w-full")}
-        />
+        <figure className={cn("flex flex-col gap-2", IMAGE_SIZE_CLASS[image.size], IMAGE_ALIGN_CLASS[image.align])}>
+          <ProtectedMedia type="image" src={mediaSrc} alt={image.alt || title} className={mediaClassName ?? "h-auto w-full"} />
+          {image.caption && <figcaption className="text-sm text-muted-foreground">{image.caption}</figcaption>}
+        </figure>
       );
+    }
+    if (mediaSrc) {
+      return <ProtectedMedia type={block.type} src={mediaSrc} alt={title} className={mediaClassName ?? "w-full"} />;
     }
     if (block.type === "video" && block.contentUrl) {
       return (

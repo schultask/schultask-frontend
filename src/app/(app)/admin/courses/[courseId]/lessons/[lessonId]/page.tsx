@@ -26,6 +26,7 @@ import { useAuth } from "@/lib/auth-context";
 import { isManagerOrAdmin } from "@/lib/roles";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { imageOptions, type ImageOptions } from "@/lib/image-block";
 import { CONTENT_TYPES, CONTENT_TYPE_ICON, CONTENT_TYPE_LABEL, CONTENT_TYPE_DESCRIPTION, CONTENT_TYPE_TINT } from "@/lib/content-types";
 import { RequireAuth } from "@/components/require-auth";
 import { BuilderHeaderBar } from "@/components/builder-header-bar";
@@ -106,6 +107,33 @@ function useBlockDragSensors() {
   return useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+}
+
+function ImageChoice<T extends string>({
+  label,
+  value,
+  options,
+  disabled,
+  onPick,
+}: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  disabled: boolean;
+  onPick: (value: T) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium text-foreground">{label}</span>
+      <div className="flex gap-1" role="group" aria-label={label}>
+        {options.map(([key, text]) => (
+          <Button key={key} type="button" size="sm" variant={value === key ? "default" : "outline"} aria-pressed={value === key} disabled={disabled} onClick={() => onPick(key)}>
+            {text}
+          </Button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -429,6 +457,8 @@ function BlockCard({
 }) {
   const { authFetch, authUpload } = useAuth();
   const [contentUrl, setContentUrl] = useState(block.contentUrl ?? "");
+  const [alt, setAlt] = useState(imageOptions(block).alt);
+  const [caption, setCaption] = useState(imageOptions(block).caption);
   const [body, setBody] = useState(textBody(block));
   const [ackText, setAckText] = useState(textExtras(block).text ? String(textExtras(block).text) : "");
   const [minSeconds, setMinSeconds] = useState(String(textMinSeconds(block) || ""));
@@ -444,6 +474,8 @@ function BlockCard({
   // itself, which would re-run on every reload and clobber in-progress edits.
   useEffect(() => {
     setContentUrl(block.contentUrl ?? "");
+    setAlt(imageOptions(block).alt);
+    setCaption(imageOptions(block).caption);
     setBody(textBody(block));
     setMinSeconds(String(textMinSeconds(block) || ""));
     setAckText(textExtras(block).text ? String(textExtras(block).text) : "");
@@ -465,6 +497,19 @@ function BlockCard({
           body: { contentJson: { ...textExtras(block), body: nextBody } },
         }),
       );
+  }
+
+  // Image options sit in contentJson next to the file. Spread the old value so nothing else is lost.
+  function saveImageOptions(patch: Partial<ImageOptions>) {
+    const next = { ...imageOptions(block), ...patch };
+    const current = imageOptions(block);
+    if (next.alt === current.alt && next.caption === current.caption && next.align === current.align && next.size === current.size) return;
+    run(() =>
+      authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, {
+        method: "PATCH",
+        body: { contentJson: { ...textExtras(block), ...next } },
+      }),
+    );
   }
 
   function saveAckText() {
@@ -608,7 +653,7 @@ function BlockCard({
                 <ProtectedMedia
                   type={block.type}
                   src={`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}/content`}
-                  className={block.type === "image" ? "h-48 w-auto max-w-full object-cover" : "h-48 w-full"}
+                  className={block.type === "image" ? "max-h-64 w-auto max-w-full object-contain" : "h-48 w-full"}
                 />
               ) : (
                 <p className="text-xs text-muted-foreground">No {block.type} uploaded yet.</p>
@@ -626,6 +671,22 @@ function BlockCard({
                 />
                 <Upload className="size-4 shrink-0 text-muted-foreground" />
               </div>
+              {block.type === "image" && block.contentKey && (
+                <div className="mt-2 flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={`alt-${block.id}`}>Alt text (what the image shows, for screen readers)</Label>
+                    <Input id={`alt-${block.id}`} value={alt} disabled={busy} onChange={(e) => setAlt(e.target.value)} onBlur={() => saveImageOptions({ alt: alt.trim() })} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={`caption-${block.id}`}>Caption</Label>
+                    <Input id={`caption-${block.id}`} value={caption} disabled={busy} onChange={(e) => setCaption(e.target.value)} onBlur={() => saveImageOptions({ caption: caption.trim() })} />
+                  </div>
+                  <div className="flex flex-wrap gap-x-6 gap-y-2">
+                    <ImageChoice label="Size" value={imageOptions(block).size} disabled={busy} options={[["small", "Small"], ["medium", "Medium"], ["full", "Full width"]]} onPick={(size) => saveImageOptions({ size })} />
+                    <ImageChoice label="Position" value={imageOptions(block).align} disabled={busy} options={[["left", "Left"], ["center", "Center"], ["right", "Right"]]} onPick={(align) => saveImageOptions({ align })} />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
