@@ -124,7 +124,7 @@ export type QuizQuestion = {
   correctOptionId?: string;
   correctOptionIds?: string[];
 };
-export type QuizContent = { questions: QuizQuestion[]; passingScorePct?: number };
+export type QuizContent = { questions: QuizQuestion[]; passingScorePct?: number; /** Absent or 0 = unlimited attempts. */ maxAttempts?: number };
 
 export type QuizAnswer = string | string[];
 export type QuizSubmitResult = {

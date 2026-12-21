@@ -48,7 +48,7 @@ function textBody(block: LessonBlock): string {
   return "";
 }
 
-function quizContent(block: LessonBlock): { questions: QuizQuestion[]; passingScorePct: number } {
+function quizContent(block: LessonBlock): { questions: QuizQuestion[]; passingScorePct: number; maxAttempts: number } {
   const json = block.contentJson;
   const questions =
     json && typeof json === "object" && "questions" in json && Array.isArray(json.questions)
@@ -58,7 +58,12 @@ function quizContent(block: LessonBlock): { questions: QuizQuestion[]; passingSc
     json && typeof json === "object" && "passingScorePct" in json && typeof json.passingScorePct === "number"
       ? json.passingScorePct
       : 0;
-  return { questions, passingScorePct };
+  // 0 = learners may retry as often as they like (the default).
+  const maxAttempts =
+    json && typeof json === "object" && "maxAttempts" in json && typeof json.maxAttempts === "number" && json.maxAttempts > 0
+      ? json.maxAttempts
+      : 0;
+  return { questions, passingScorePct, maxAttempts };
 }
 
 function newQuestion(): QuizQuestion {
@@ -319,6 +324,7 @@ function BlockCard({
   const initialQuiz = quizContent(block);
   const [questions, setQuestions] = useState<QuizQuestion[]>(initialQuiz.questions);
   const [passingScorePct, setPassingScorePct] = useState(initialQuiz.passingScorePct);
+  const [maxAttempts, setMaxAttempts] = useState(initialQuiz.maxAttempts);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const Icon = CONTENT_TYPE_ICON[block.type];
 
@@ -331,6 +337,7 @@ function BlockCard({
     const q = quizContent(block);
     setQuestions(q.questions);
     setPassingScorePct(q.passingScorePct);
+    setMaxAttempts(q.maxAttempts);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [block.contentUrl, block.contentJson]);
 
@@ -359,13 +366,13 @@ function BlockCard({
 
   function saveQuiz() {
     const current = quizContent(block);
-    if (JSON.stringify(questions) === JSON.stringify(current.questions) && passingScorePct === current.passingScorePct) {
+    if (JSON.stringify(questions) === JSON.stringify(current.questions) && passingScorePct === current.passingScorePct && maxAttempts === current.maxAttempts) {
       return;
     }
     run(() =>
       authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, {
         method: "PATCH",
-        body: { contentJson: { questions, passingScorePct } },
+        body: { contentJson: { questions, passingScorePct, ...(maxAttempts > 0 ? { maxAttempts } : {}) } },
       }),
     );
   }
@@ -429,6 +436,20 @@ function BlockCard({
                   max={100}
                   value={passingScorePct}
                   onChange={(e) => setPassingScorePct(Number(e.target.value))}
+                  onBlur={saveQuiz}
+                  disabled={busy}
+                  className="w-28"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`max-attempts-${block.id}`}>Attempts allowed (0 = unlimited)</Label>
+                <Input
+                  id={`max-attempts-${block.id}`}
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={maxAttempts}
+                  onChange={(e) => setMaxAttempts(Math.max(0, Math.floor(Number(e.target.value)) || 0))}
                   onBlur={saveQuiz}
                   disabled={busy}
                   className="w-28"
