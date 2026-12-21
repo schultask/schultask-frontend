@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { PublishDialog } from "./studio-publish";
 import { StudioHeader, outlineBtn } from "./studio-parts";
 import { COURSE_CHANGES, RegenerateButton } from "./regenerate-button";
+import { CourseHistory } from "./course-history";
 import { PicturesToAdd, pendingPictures } from "./pictures-to-add";
 
 // Figma "Studio · 3 Review and edit" (63:1600): outline on the left, the selected lesson in the middle, the
@@ -300,11 +301,12 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
               {status === "saving" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : status === "saved" ? <Check className="size-3.5" aria-hidden /> : <AlertCircle className="size-3.5" aria-hidden />}
               {status === "saving" ? "Saving…" : status === "error" ? "Not saved. Try again." : "All changes saved"}
             </p>
+            {review.status === "draft" && <CourseHistory courseId={courseId} onRestored={() => { setSelected(null); void load(); }} />}
             {review.status === "draft" && (
               <RegenerateButton
                 title="Write course again"
                 changes={COURSE_CHANGES}
-                warning="The AI writes all modules and lessons again from your brief. Your current modules and every edit you made are replaced, and this cannot be undone."
+                warning="The AI writes all modules and lessons again from your brief. Your current modules and every edit you made are replaced. You can get the old outline back under Earlier outlines."
                 onRegenerate={async (instruction) => {
                   const res = await authFetch<AiDraftStart>(`/ai/courses/${courseId}/regenerate`, { method: "POST", body: { instruction } });
                   router.push(`/admin/studio/${res.courseId}?job=${res.jobId}`);
