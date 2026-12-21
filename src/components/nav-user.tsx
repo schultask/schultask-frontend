@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronsUpDown, LogOut, Settings } from "lucide-react";
+import { ChevronsUpDown, CreditCard, LogOut, Settings } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { initialsOf } from "@/components/admin/parts";
@@ -65,6 +65,14 @@ export function NavUser({ compact }: { compact: boolean }) {
                     Settings
                   </Link>
                 </DropdownMenuItem>
+                {user.isOwner && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/settings/billing">
+                      <CreditCard />
+                      Billing
+                    </Link>
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuGroup>
             </>
           )}

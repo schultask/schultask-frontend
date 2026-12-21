@@ -21,6 +21,8 @@ export type AuthUser = {
   // added so the frontend can gate role-specific UI (e.g. the analytics
   // dashboard) without a second request.
   userRoles: { role: { name: string } }[];
+  // True for the person who signed the company up, the only one who sees billing.
+  isOwner?: boolean;
 };
 
 // Shared by AnalyticsOrgOverview.dau (org-wide) and GET /analytics/me/weekly-activity
