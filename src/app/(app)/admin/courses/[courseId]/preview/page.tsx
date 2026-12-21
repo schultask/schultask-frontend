@@ -1,5 +1,6 @@
 "use client";
 
+import { ReadingLesson } from "@/components/learner/player/reading";
 import { PracticeCheckProvider } from "@/components/practice-block";
 import type { QuizAnswerFeedback } from "@/types/proposed";
 import { useEffect, useMemo, useState } from "react";
@@ -243,6 +244,14 @@ function PreviewContent({ courseId }: { courseId: string }) {
                   authFetch<QuizAnswerFeedback>(`/modules/${activeLesson.moduleId}/lessons/${activeLesson.id}/blocks/${block.id}/practice-answer`, { method: "POST", body: { questionId, answer } })
                 }
               >
+              {/* A lesson without a quiz is shown in the same paged reader the learner gets. */}
+              {!activeLesson.blocks.some((b) => b.type === "quiz") ? (
+                <ReadingLesson
+                  key={activeLesson.id}
+                  lesson={activeLesson}
+                  mediaSrc={(block) => (block.contentKey ? `/modules/${activeLesson.moduleId}/lessons/${activeLesson.id}/blocks/${block.id}/content` : null)}
+                />
+              ) : (
               <LessonBlocksBody
                 lesson={activeLesson}
                 mediaSrc={(block) =>
@@ -252,6 +261,7 @@ function PreviewContent({ courseId }: { courseId: string }) {
                   <PreviewQuiz block={block} onDone={() => setAnsweredBlockIds((prev) => new Set(prev).add(block.id))} />
                 )}
               />
+              )}
               </PracticeCheckProvider>
 
               <div>

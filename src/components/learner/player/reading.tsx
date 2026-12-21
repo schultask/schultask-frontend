@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Lesson, LessonBlock } from "@/types/shared";
 import { sortedBlocks, textJson } from "@/lib/player-model";
-import { groupPages, pairSideBlocks } from "@/lib/lesson-pages";
+import { explodeLongText, groupPages, pairSideBlocks } from "@/lib/lesson-pages";
 import { imageOptions } from "@/lib/image-block";
 import { Button } from "@/components/ui/button";
 import { LessonBlockBody, SideBySide } from "@/components/lesson-content-body";
@@ -50,9 +50,9 @@ export function ReadingLesson({
 }: {
   lesson: Lesson;
   mediaSrc: (block: LessonBlock) => string | null;
-  note: LessonNoteState;
+  note?: LessonNoteState;
 }) {
-  const blocks = useMemo(() => sortedBlocks(lesson), [lesson]);
+  const blocks = useMemo(() => explodeLongText(sortedBlocks(lesson)), [lesson]);
   const pages = useMemo(() => groupPages(blocks), [blocks]);
   const [page, setPage] = useState(0);
   const top = useRef<HTMLDivElement>(null);
@@ -103,7 +103,7 @@ export function ReadingLesson({
           );
         })}
         {pages.length > 1 && (
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-4">
+          <div className="sticky bottom-0 z-10 -mx-1 mt-2 flex items-center justify-between gap-3 border-t border-border bg-background/95 px-1 py-3 backdrop-blur">
             <Button variant="outline" onClick={() => go(current - 1)} disabled={current === 0} aria-label="Previous step">
               <ArrowLeft className="size-4" /> Back
             </Button>
@@ -123,7 +123,7 @@ export function ReadingLesson({
       </div>
       <aside className="flex flex-col gap-3">
         <StepList steps={steps} current={current} onPick={go} />
-        {note.available && (
+        {note?.available && (
           <section className={cn(card, "flex flex-col gap-1.5")}>
             <h2 className="text-[13px] font-extrabold text-foreground">Your notes</h2>
             <NoteEditor note={note} />
