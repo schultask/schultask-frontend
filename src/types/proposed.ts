@@ -554,7 +554,8 @@ export type PrivacySettings = {
   hosting: { region: string; processors: { name: string; purpose: string; region: string }[] };
   aiProvider: { name: string; mode: "test" | "eu_hosted" };
   retentionMonths: number;
-  ai: { draftingEnabled: boolean; uploadedDocumentsAllowed: boolean };
+  // webSearchAvailable is false when the server has no search service: the switch then does nothing.
+  ai: { draftingEnabled: boolean; uploadedDocumentsAllowed: boolean; webSearchEnabled: boolean; webSearchAvailable: boolean };
   leaderboard: { enabled: boolean; policy: LeaderboardPolicy };
   publicCertificateVerification: boolean;
   namedResultsForManagers?: boolean; // false (default): managers see totals only, named results are for admins

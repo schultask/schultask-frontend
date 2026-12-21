@@ -62,7 +62,8 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
   const dirty = JSON.stringify(f) !== JSON.stringify(saved);
   const save = useFeedbackAction(
     useCallback(async () => {
-      const body = { retentionMonths: f.retentionMonths, ai: f.ai, leaderboard: f.leaderboard };
+      const { draftingEnabled, uploadedDocumentsAllowed, webSearchEnabled } = f.ai;
+      const body = { retentionMonths: f.retentionMonths, ai: { draftingEnabled, uploadedDocumentsAllowed, webSearchEnabled }, leaderboard: f.leaderboard };
       await authFetch("/company/privacy", { method: "PATCH", body });
       setSaved(f);
     }, [authFetch, f]),
@@ -123,6 +124,16 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
           </SettingRow>
           <SettingRow title="Allow uploaded documents as source" text="Uploaded files are used once and not stored by the AI service.">
             <Switch label="Allow uploaded documents as source" checked={f.ai.uploadedDocumentsAllowed} disabled={!canEdit} onChange={(v) => setF({ ...f, ai: { ...f.ai, uploadedDocumentsAllowed: v } })} />
+          </SettingRow>
+          <SettingRow
+            title="Allow web search in AI chat"
+            text={
+              f.ai.webSearchAvailable
+                ? "The AI chat can search the web when the author asks it to. Only short search words leave our servers. No names or documents are sent."
+                : "Not set up on this server."
+            }
+          >
+            <Switch label="Allow web search in AI chat" checked={f.ai.webSearchEnabled} disabled={!canEdit || !f.ai.webSearchAvailable} onChange={(v) => setF({ ...f, ai: { ...f.ai, webSearchEnabled: v } })} />
           </SettingRow>
         </div>
         <button type="button" onClick={() => setLogOpen(true)} className="flex w-fit items-center gap-1.5 rounded text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">

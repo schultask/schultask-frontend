@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowUp, Check, Copy, Paperclip, Sparkles } from "lucide-react";
+import { ArrowUp, Check, Copy, Globe, Paperclip, Sparkles } from "lucide-react";
 import type { Course } from "@/types/shared";
 import { useAuth } from "@/lib/auth-context";
 import { isManagerOrAdmin } from "@/lib/roles";
@@ -20,6 +20,8 @@ type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  // Web pages the answer used. Only addresses the server really found, never ones the AI wrote.
+  sources?: { title: string; url: string }[];
   // Real send/receive time, set only when a message is actually sent or
   // replied to — the static opening line below has none, since it never
   // "arrived" at any particular moment.
@@ -106,12 +108,20 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [webSearchAvailable, setWebSearchAvailable] = useState(false);
+  const [webSearchOn, setWebSearchOn] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     authFetch<Course>(`/courses/${courseId}`).then(setCourse).catch(() => {});
   }, [authFetch, courseId]);
+
+  useEffect(() => {
+    authFetch<{ webSearch: boolean }>("/ai/capabilities")
+      .then((c) => setWebSearchAvailable(c.webSearch))
+      .catch(() => {});
+  }, [authFetch]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
@@ -131,13 +141,13 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
     setSending(true);
     setChatError(null);
     try {
-      const { reply } = await authFetch<{ reply: string }>("/ai/chat", {
+      const { reply, sources } = await authFetch<{ reply: string; sources: ChatMessage["sources"] }>("/ai/chat", {
         method: "POST",
-        body: { messages: next.map(({ role, content }) => ({ role, content })) },
+        body: { messages: next.map(({ role, content }) => ({ role, content })), webSearch: webSearchAvailable && webSearchOn },
       });
       setMessages([
         ...next,
-        { id: crypto.randomUUID(), role: "assistant", content: reply, timestamp: formatTime(new Date()) },
+        { id: crypto.randomUUID(), role: "assistant", content: reply, sources, timestamp: formatTime(new Date()) },
       ]);
     } catch {
       setChatError("Couldn't reach the AI. Try again.");
@@ -195,6 +205,18 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
                         {message.content}
                       </p>
                     </div>
+                    {message.sources && message.sources.length > 0 && (
+                      <ul className="flex max-w-full flex-col gap-0.5 text-xs text-muted-foreground" aria-label="Sources">
+                        {message.sources.map((source) => (
+                          <li key={source.url} className="truncate">
+                            <Globe className="mr-1 inline size-3" aria-hidden />
+                            <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                              {source.title || source.url}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {message.role === "assistant" && message.id !== "opening" && (
                       <div className="opacity-0 transition-opacity group-hover/message:opacity-100">
                         <CopyButton text={message.content} />
@@ -239,6 +261,20 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
               >
                 <Paperclip />
               </Button>
+              {webSearchAvailable && (
+                <Button
+                  type="button"
+                  variant={webSearchOn ? "default" : "ghost"}
+                  size="sm"
+                  className="shrink-0 rounded-full"
+                  aria-pressed={webSearchOn}
+                  disabled={sending}
+                  onClick={() => setWebSearchOn((v) => !v)}
+                >
+                  <Globe />
+                  Search the web
+                </Button>
+              )}
               <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -265,7 +301,9 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
               </Button>
             </div>
             <p className="text-center text-xs text-muted-foreground">
-              Attachments are read as plain text (.txt/.md). AI can make mistakes — review before publishing.
+              {webSearchAvailable && webSearchOn
+                ? "Web search is on. Only a few short search words are sent out, never your names or documents. AI can make mistakes — check the sources."
+                : "Attachments are read as plain text (.txt/.md). AI can make mistakes — review before publishing."}
             </p>
 
             <Button disabled={!canGenerate} onClick={handleGenerate} className="mt-1 self-end rounded-full">
