@@ -12,6 +12,9 @@ const SIZES: readonly ImageSize[] = ["small", "medium", "full"];
 export const IMAGE_SIZE_CLASS: Record<ImageSize, string> = { small: "w-1/3", medium: "w-2/3", full: "w-full" };
 export const IMAGE_ALIGN_CLASS: Record<ImageAlign, string> = { left: "mr-auto", center: "mx-auto", right: "ml-auto" };
 
+// A pin on an image: x and y are percent of the image, so it stays in place at any size.
+export type Hotspot = { id: string; x: number; y: number; title: string; body: string };
+
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
@@ -26,4 +29,9 @@ export function imageOptions(block: Pick<LessonBlock, "contentJson">): ImageOpti
     align,
     size,
   };
+}
+
+export function imageHotspots(block: Pick<LessonBlock, "contentJson">): Hotspot[] {
+  const pins = asRecord(block.contentJson).hotspots;
+  return Array.isArray(pins) ? (pins as Hotspot[]) : [];
 }

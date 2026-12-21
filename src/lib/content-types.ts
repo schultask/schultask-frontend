@@ -1,11 +1,11 @@
-import { FileText, Globe, Headphones, Image as ImageIcon, ListChecks, Paperclip, ShieldCheck, Video, type LucideIcon } from "lucide-react";
+import { FileText, Globe, Headphones, Image as ImageIcon, Layers, ListChecks, Paperclip, ShieldCheck, Video, type LucideIcon } from "lucide-react";
 import type { LessonContentType } from "@/types/shared";
 
 // Extracted out of the lesson-block editor (originally defined only there)
 // so the course-builder's "Course elements" panel and the learner
 // course-detail page can share the exact same icon/label mapping instead of
 // each keeping its own copy that could drift.
-export const CONTENT_TYPES: LessonContentType[] = ["text", "image", "video", "audio", "embed", "acknowledgement", "quiz", "file"];
+export const CONTENT_TYPES: LessonContentType[] = ["text", "image", "video", "audio", "embed", "acknowledgement", "interactive", "quiz", "file"];
 
 export const CONTENT_TYPE_ICON: Record<LessonContentType, LucideIcon> = {
   text: FileText,
@@ -16,6 +16,7 @@ export const CONTENT_TYPE_ICON: Record<LessonContentType, LucideIcon> = {
   audio: Headphones,
   embed: Globe,
   acknowledgement: ShieldCheck,
+  interactive: Layers,
 };
 
 export const CONTENT_TYPE_LABEL: Record<LessonContentType, string> = {
@@ -27,6 +28,7 @@ export const CONTENT_TYPE_LABEL: Record<LessonContentType, string> = {
   audio: "Audio",
   embed: "Embed",
   acknowledgement: "Acknowledgement",
+  interactive: "Interactive",
 };
 
 // One line of context per type — used by the block picker's grid, where
@@ -40,6 +42,7 @@ export const CONTENT_TYPE_DESCRIPTION: Record<LessonContentType, string> = {
   audio: "An uploaded audio recording",
   embed: "A video from YouTube or Vimeo shown inside the lesson",
   acknowledgement: "A statement the learner must confirm before the lesson can finish",
+  interactive: "Accordion, flashcards or a timeline",
 };
 
 // Pastel per-type tint for icon badges — plain Tailwind palette classes
@@ -54,4 +57,5 @@ export const CONTENT_TYPE_TINT: Record<LessonContentType, string> = {
   audio: "bg-cyan-100 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300",
   embed: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300",
   acknowledgement: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
+  interactive: "bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300",
 };

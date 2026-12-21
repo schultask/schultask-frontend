@@ -26,7 +26,9 @@ import { useAuth } from "@/lib/auth-context";
 import { isManagerOrAdmin } from "@/lib/roles";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { imageOptions, type ImageOptions } from "@/lib/image-block";
+import { imageHotspots, imageOptions, type Hotspot, type ImageOptions } from "@/lib/image-block";
+import { interactiveContent, type InteractiveContent } from "@/lib/interactive";
+import { HotspotEditor, InteractiveEditor } from "@/components/admin/interactive-editor";
 import { CONTENT_TYPES, CONTENT_TYPE_ICON, CONTENT_TYPE_LABEL, CONTENT_TYPE_DESCRIPTION, CONTENT_TYPE_TINT } from "@/lib/content-types";
 import { RequireAuth } from "@/components/require-auth";
 import { BuilderHeaderBar } from "@/components/builder-header-bar";
@@ -462,6 +464,8 @@ function BlockCard({
   const [body, setBody] = useState(textBody(block));
   const [ackText, setAckText] = useState(textExtras(block).text ? String(textExtras(block).text) : "");
   const [minSeconds, setMinSeconds] = useState(String(textMinSeconds(block) || ""));
+  const [interactive, setInteractive] = useState<InteractiveContent>(interactiveContent(block));
+  const [hotspots, setHotspots] = useState<Hotspot[]>(imageHotspots(block));
   const initialQuiz = quizContent(block);
   const [questions, setQuestions] = useState<QuizQuestion[]>(initialQuiz.questions);
   const [passingScorePct, setPassingScorePct] = useState(initialQuiz.passingScorePct);
@@ -479,6 +483,8 @@ function BlockCard({
     setBody(textBody(block));
     setMinSeconds(String(textMinSeconds(block) || ""));
     setAckText(textExtras(block).text ? String(textExtras(block).text) : "");
+    setInteractive(interactiveContent(block));
+    setHotspots(imageHotspots(block));
     const q = quizContent(block);
     setQuestions(q.questions);
     setPassingScorePct(q.passingScorePct);
@@ -510,6 +516,23 @@ function BlockCard({
         body: { contentJson: { ...textExtras(block), ...next } },
       }),
     );
+  }
+
+  // Pins with no title are not saved. Everything else in contentJson stays.
+  function saveHotspots() {
+    const next = hotspots.filter((h) => h.title.trim() || h.body.trim());
+    if (JSON.stringify(next) === JSON.stringify(imageHotspots(block))) return;
+    run(() =>
+      authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, {
+        method: "PATCH",
+        body: { contentJson: { ...textExtras(block), hotspots: next } },
+      }),
+    );
+  }
+
+  function saveInteractive(next: InteractiveContent = interactive) {
+    if (JSON.stringify(next) === JSON.stringify(interactiveContent(block))) return;
+    run(() => authFetch(`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: next } }));
   }
 
   function saveAckText() {
@@ -687,6 +710,25 @@ function BlockCard({
                   </div>
                 </div>
               )}
+              {block.type === "image" && block.contentKey && (
+                <div onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && saveHotspots()}>
+                  <HotspotEditor src={`/modules/${moduleId}/lessons/${lessonId}/blocks/${block.id}/content`} hotspots={hotspots} busy={busy} onChange={setHotspots} />
+                </div>
+              )}
+            </div>
+          )}
+
+          {block.type === "interactive" && (
+            <div onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && saveInteractive()}>
+              <InteractiveEditor
+                content={interactive}
+                busy={busy}
+                onChange={(next) => {
+                  setInteractive(next);
+                  // Switching kind saves at once, since no field gets focus first.
+                  if (next.kind !== interactive.kind) saveInteractive(next);
+                }}
+              />
             </div>
           )}
 

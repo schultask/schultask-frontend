@@ -8,7 +8,9 @@ import { ProtectedMedia } from "@/components/protected-media";
 import { EMBED_HOSTS, isAllowedEmbedUrl } from "@/lib/embed-hosts";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { IMAGE_ALIGN_CLASS, IMAGE_SIZE_CLASS, imageOptions } from "@/lib/image-block";
+import { IMAGE_ALIGN_CLASS, IMAGE_SIZE_CLASS, imageHotspots, imageOptions } from "@/lib/image-block";
+import { interactiveContent } from "@/lib/interactive";
+import { HotspotLayer, InteractiveBody } from "@/components/interactive-body";
 
 // DOMPurify needs a real DOM (window/document) — its Node/SSR entry point
 // exports a factory with no .sanitize until one is supplied. Sanitizing
@@ -34,6 +36,7 @@ const CONTENT_LABEL: Record<LessonBlock["type"], string> = {
   audio: "Play audio",
   embed: "Open video",
   acknowledgement: "Confirm",
+  interactive: "Open",
 };
 
 // The player provides this so an acknowledgement block can be confirmed. Without it (the admin preview)
@@ -105,6 +108,7 @@ export function LessonBlockBody({
   mediaClassName?: string;
 }) {
   if (block.type === "acknowledgement") return <AcknowledgementBlock block={block} />;
+  if (block.type === "interactive") return <InteractiveBody content={interactiveContent(block)} />;
 
   if (block.type === "embed") {
     return isAllowedEmbedUrl(block.contentUrl) ? (
@@ -129,7 +133,10 @@ export function LessonBlockBody({
       const image = imageOptions(block);
       return (
         <figure className={cn("flex flex-col gap-2", IMAGE_SIZE_CLASS[image.size], IMAGE_ALIGN_CLASS[image.align])}>
-          <ProtectedMedia type="image" src={mediaSrc} alt={image.alt || title} className={mediaClassName ?? "h-auto w-full"} />
+          <div className="relative">
+            <ProtectedMedia type="image" src={mediaSrc} alt={image.alt || title} className={mediaClassName ?? "h-auto w-full"} />
+            <HotspotLayer hotspots={imageHotspots(block)} />
+          </div>
           {image.caption && <figcaption className="text-sm text-muted-foreground">{image.caption}</figcaption>}
         </figure>
       );
