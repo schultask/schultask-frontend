@@ -7,7 +7,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { AlertCircle, AlertTriangle, Check, ChevronDown, ChevronRight, Eye, FileText, GripVertical, Loader2, Plus, Sparkles } from "lucide-react";
 import type { CourseModule, Lesson, LessonBlock, QuizQuestion } from "@/types/shared";
-import type { LessonSuggestion, LessonSuggestionAction, QualityCheck, StudioReview } from "@/types/proposed";
+import type { LessonProposalAction, LessonSuggestion, LessonSuggestionAction, QualityCheck, StudioReview } from "@/types/proposed";
 import { useAuth } from "@/lib/auth-context";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { Button } from "@/components/ui/button";
@@ -178,7 +178,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("saved");
   const [suggestion, setSuggestion] = useState<LessonSuggestion | null>(null);
-  const [asking, setAsking] = useState<LessonSuggestionAction | null>(null);
+  const [asking, setAsking] = useState<LessonProposalAction | null>(null);
   const [assistError, setAssistError] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [published, setPublished] = useState<string | null>(null);
@@ -232,13 +232,14 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
     await save(() => authFetch(`/modules/${moduleId}/lessons/reorder`, { method: "PATCH", body: { order: ids } }));
   }
 
-  async function ask(action: LessonSuggestionAction) {
+  async function ask(action: LessonProposalAction) {
     if (!lesson) return;
     setAsking(action);
     setAssistError(null);
     setSuggestion(null);
     try {
-      setSuggestion(await authFetch<LessonSuggestion>(`/ai/lessons/${lesson.l.id}/suggest`, { method: "POST", body: { action } }));
+      // "write" fills a lesson the draft could not write; the other actions edit text that is already there.
+      setSuggestion(await authFetch<LessonSuggestion>(action === "write" ? `/ai/lessons/${lesson.l.id}/write` : `/ai/lessons/${lesson.l.id}/suggest`, action === "write" ? { method: "POST" } : { method: "POST", body: { action } }));
     } catch {
       setAssistError("The assistant could not answer. Try again.");
     }
@@ -355,9 +356,14 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
             </span>
             <h2 className="text-[15px] font-semibold text-foreground">Studio assistant</h2>
           </div>
+          {block && !bodyOf(block).trim() && (
+            <button type="button" disabled={asking !== null} onClick={() => void ask("write")} className="flex w-fit items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60">
+              {asking === "write" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />} Write this lesson with AI
+            </button>
+          )}
           <div className="flex flex-wrap gap-1.5">
             {ACTIONS.map((a) => (
-              <button key={a.id} type="button" disabled={!block || asking !== null} onClick={() => void ask(a.id)} className="flex items-center gap-1.25 rounded-full border border-border px-2.5 py-1.5 text-xs font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60">
+              <button key={a.id} type="button" disabled={!block || !bodyOf(block).trim() || asking !== null} onClick={() => void ask(a.id)} className="flex items-center gap-1.25 rounded-full border border-border px-2.5 py-1.5 text-xs font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60">
                 {asking === a.id ? <Loader2 className="size-3 animate-spin text-primary" aria-hidden /> : <Sparkles className="size-3 text-primary" aria-hidden />} {a.label}
               </button>
             ))}
@@ -367,7 +373,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
             {suggestion && (
               <div className="flex flex-col gap-2.5 rounded-xl bg-primary-tint p-3.5">
                 <p className="text-[13px] leading-4.75 text-foreground">
-                  {ACTIONS.find((a) => a.id === suggestion.action)?.label}: about {suggestion.estimatedMinutes} min. Apply this version?
+                  {suggestion.action === "write" ? "Written by AI" : ACTIONS.find((a) => a.id === suggestion.action)?.label}: about {suggestion.estimatedMinutes} min. Apply this version?
                 </p>
                 <p className="line-clamp-4 rounded-lg bg-card/60 p-2.5 text-xs leading-4.5 text-muted-foreground">{plain(suggestion.proposedBodyHtml)}</p>
                 <div className="flex gap-2">

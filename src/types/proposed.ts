@@ -520,8 +520,10 @@ export type StudioReview = {
   checks: QualityCheck[];
 };
 export type LessonSuggestionAction = "shorten" | "add_example" | "simplify" | "translate_de";
+// POST /ai/lessons/:id/write answers with the same shape and action "write". It only works on a lesson with no text yet.
+export type LessonProposalAction = LessonSuggestionAction | "write";
 // POST /ai/lessons/:id/suggest — suggestion is applied only on Accept (PATCH /lessons/:id).
-export type LessonSuggestion = { action: LessonSuggestionAction; proposedBodyHtml: string; estimatedMinutes: number };
+export type LessonSuggestion = { action: LessonProposalAction; proposedBodyHtml: string; estimatedMinutes: number };
 export type PublishChecks = {
   canPublish: boolean;
   summary: { moduleCount: number; durationMinutes: number; quizPassMarkPct: number; languages: Language[] };
