@@ -242,6 +242,20 @@ body {
   font-size: 1.15em;
   font-weight: 600;
 }
+.rich-content h3,
+.rich-content h4 {
+  margin: 1.2em 0 0.3em;
+  font-size: 1.05em;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+.rich-content h3:first-child {
+  margin-top: 0;
+}
+.rich-content strong {
+  font-weight: 600;
+  color: var(--color-foreground);
+}
 .rich-content p {
   margin: 0.5em 0;
 }
