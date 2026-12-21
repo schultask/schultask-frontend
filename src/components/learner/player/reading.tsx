@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Lesson, LessonBlock } from "@/types/shared";
@@ -102,7 +103,7 @@ export function ReadingLesson({
   return (
     <div className={cn("grid min-h-0 flex-1 gap-8 lg:grid-cols-[minmax(0,1fr)_260px]", className)}>
       <div className="flex min-h-0 min-w-0 flex-col">
-        <div ref={scroller} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <ScrollArea viewportRef={scroller} className="flex-1">
           <div className="m-auto flex w-full flex-col gap-4 py-2">
         {pages.length === 0 && <p className="text-sm text-muted-foreground">This lesson has no content yet.</p>}
         {pairSideBlocks(blocksOnPage).map((item) => {
@@ -119,7 +120,7 @@ export function ReadingLesson({
           );
         })}
           </div>
-        </div>
+        </ScrollArea>
         {pages.length > 1 && (
           <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border pt-3">
             <Button variant="outline" onClick={() => go(current - 1)} disabled={current === 0} aria-label="Previous step">
@@ -139,7 +140,8 @@ export function ReadingLesson({
           </div>
         )}
       </div>
-      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto max-lg:hidden">
+      <aside className="flex min-h-0 flex-col max-lg:hidden">
+        <ScrollArea className="flex-1"><div className="flex flex-col gap-3">
         <StepList steps={steps} current={current} onPick={go} />
         {note?.available && (
           <section className={cn(card, "flex flex-col gap-1.5")}>
@@ -147,6 +149,7 @@ export function ReadingLesson({
             <NoteEditor note={note} />
           </section>
         )}
+        </div></ScrollArea>
       </aside>
     </div>
   );

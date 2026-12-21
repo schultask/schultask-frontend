@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -91,7 +92,7 @@ function PlayerContent() {
   const [autoplay, setAutoplay] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
   const [focus, setFocus] = useState(false);
-  const mainRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
   const label = coursesLabel(user);
 
@@ -341,8 +342,10 @@ function PlayerContent() {
 
       <div className="flex min-h-0 flex-1">
         <div className="relative flex min-w-0 flex-1 flex-col bg-muted lg:gap-4 lg:p-6">
-          <main ref={mainRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-card lg:rounded-2xl lg:border lg:border-border">
-            {stage}
+          <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card lg:rounded-2xl lg:border lg:border-foreground/15 lg:shadow-sm">
+            <ScrollArea viewportRef={mainRef} className="flex-1">
+              {stage}
+            </ScrollArea>
           </main>
 
           {focus && (
