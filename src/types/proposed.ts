@@ -225,12 +225,13 @@ export type QuizReviewItem = {
 export type QuizSubmitResultDetail = QuizSubmitResult & {
   passMarkPct: number;
   attemptNumber: number;
+  outcome?: string | null; // personality questions: the result the answers point to
   byTopic: QuizTopicScore[];
   toReview: QuizReviewItem[];
 };
 // Per-question feedback shown right after answering inside a knowledge check.
 // POST /enrollments/:id/lessons/:lessonId/blocks/:blockId/quiz-answer { questionId, answer } → QuizAnswerFeedback
-export type QuizAnswerFeedback = { questionId: string; correct: boolean; correctOptionIds: string[]; correctAnswerText?: string[]; explanation: string };
+export type QuizAnswerFeedback = { questionId: string; correct: boolean; correctOptionIds: string[]; correctAnswerText?: string[]; regions?: { x: number; y: number; w: number; h: number }[]; explanation: string };
 
 // ───────────────────────────── certificates ─────────────────────────────
 

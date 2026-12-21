@@ -114,8 +114,8 @@ export type Lesson = {
 // QuizQuestion carries the optional fields rather than two separate types.
 // `type` defaults to "single" when absent, so quiz data written before
 // multi-select existed keeps behaving exactly as it did.
-export type QuizOption = { id: string; text: string };
-export type QuizQuestionType = "single" | "multiple" | "text" | "numeric" | "fill_blank" | "match" | "order";
+export type QuizOption = { id: string; text: string; /** personality: the result this answer counts towards */ outcome?: string };
+export type QuizQuestionType = "single" | "multiple" | "text" | "numeric" | "fill_blank" | "match" | "order" | "hotspot" | "survey" | "essay" | "personality";
 export type QuizQuestion = {
   id: string;
   prompt: string;
@@ -138,6 +138,11 @@ export type QuizQuestion = {
   // match: each pair links a left text to one of the options (the right texts). The learner receives no correctOptionId.
   pairs?: { id: string; left: string; correctOptionId?: string }[];
   // order: options are stored in the right order. The server sends them shuffled.
+  // hotspot: the learner clicks on the image block imageBlockId (same lesson). regions are the right areas, in
+  // percent of the picture. The learner never receives them. The answer is the click as "x,y".
+  imageBlockId?: string;
+  regions?: { x: number; y: number; w: number; h: number }[];
+  // survey, essay and personality have no right answer, so they are left out of the score.
 };
 export type QuizContent = { questions: QuizQuestion[]; passingScorePct?: number; /** Absent or 0 = unlimited attempts. */ maxAttempts?: number };
 

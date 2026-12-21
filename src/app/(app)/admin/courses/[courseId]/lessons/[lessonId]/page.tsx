@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 import { imageHotspots, imageOptions, type Hotspot, type ImageOptions } from "@/lib/image-block";
 import { interactiveContent, type InteractiveContent } from "@/lib/interactive";
 import { HotspotEditor, InteractiveEditor } from "@/components/admin/interactive-editor";
-import { CompoundQuestionFields, isCompound, newFillBlank, newMarkWords, newMatch, newOrder, promptPatch } from "@/components/admin/question-kinds-editor";
+import { CompoundQuestionFields, isCompound, newEssay, newFillBlank, newHotspot, newMarkWords, newMatch, newOrder, newPersonality, newSurvey, promptPatch, type LessonImage } from "@/components/admin/question-kinds-editor";
 import { CONTENT_TYPES, CONTENT_TYPE_ICON, CONTENT_TYPE_LABEL, CONTENT_TYPE_DESCRIPTION, CONTENT_TYPE_TINT } from "@/lib/content-types";
 import { RequireAuth } from "@/components/require-auth";
 import { BuilderHeaderBar } from "@/components/builder-header-bar";
@@ -210,10 +210,12 @@ function QuizEditor({
   questions,
   onChange,
   busy,
+  images,
 }: {
   questions: QuizQuestion[];
   onChange: (questions: QuizQuestion[]) => void;
   busy: boolean;
+  images: LessonImage[];
 }) {
   function updateQuestion(id: string, patch: Partial<QuizQuestion>) {
     onChange(questions.map((q) => (q.id === id ? { ...q, ...patch } : q)));
@@ -304,7 +306,7 @@ function QuizEditor({
               </Button>
             </div>
 
-            {isCompound(question) && <CompoundQuestionFields question={question} busy={busy} update={(patch) => updateQuestion(question.id, patch)} />}
+            {isCompound(question) && <CompoundQuestionFields question={question} busy={busy} images={images} update={(patch) => updateQuestion(question.id, patch)} />}
 
             {question.type === "text" && (
               <div className="mt-2 flex flex-col gap-1.5">
@@ -458,6 +460,22 @@ function QuizEditor({
           <Plus />
           Mark words
         </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newHotspot(images[0]?.id)])}>
+          <Plus />
+          Find the spot
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newSurvey()])}>
+          <Plus />
+          Survey
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newEssay()])}>
+          <Plus />
+          Essay
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChange([...questions, newPersonality()])}>
+          <Plus />
+          Personality
+        </Button>
       </div>
     </div>
   );
@@ -469,12 +487,14 @@ function BlockCard({
   block,
   busy,
   run,
+  images,
 }: {
   moduleId: string;
   lessonId: string;
   block: LessonBlock;
   busy: boolean;
   run: (action: () => Promise<unknown>) => Promise<void>;
+  images: LessonImage[];
 }) {
   const { authFetch, authUpload } = useAuth();
   const [contentUrl, setContentUrl] = useState(block.contentUrl ?? "");
@@ -684,7 +704,7 @@ function BlockCard({
               </div>
               <div onBlur={saveQuiz}>
                 <Label className="mb-2">Questions</Label>
-                <QuizEditor questions={questions} onChange={setQuestions} busy={busy} />
+                <QuizEditor questions={questions} onChange={setQuestions} busy={busy} images={images} />
               </div>
             </div>
           )}
@@ -924,7 +944,7 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
                 <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
                   <div className="flex flex-col gap-4">
                     {blocks.map((block) => (
-                      <BlockCard key={block.id} moduleId={moduleId} lessonId={lessonId} block={block} busy={busy} run={run} />
+                      <BlockCard key={block.id} moduleId={moduleId} lessonId={lessonId} block={block} busy={busy} run={run} images={blocks.filter((b) => b.type === "image" && b.contentKey).map((b, i) => ({ id: b.id, label: `Picture ${i + 1}${imageOptions(b).caption ? `: ${imageOptions(b).caption}` : ""}`, src: `/modules/${moduleId}/lessons/${lessonId}/blocks/${b.id}/content` }))} />
                     ))}
                   </div>
                 </SortableContext>

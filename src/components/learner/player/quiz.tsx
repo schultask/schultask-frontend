@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { LessonHeader, type LessonChip } from "./parts";
-import { ListQuestionInput, isListAnswered, isListQuestion, listHint, listOf } from "./question-inputs";
+import { EssayInput, HotspotInput, ListQuestionInput, isListAnswered, isListQuestion, isUngraded, listHint, listOf } from "./question-inputs";
 import { cn } from "@/lib/utils";
 
 // Figma "Knowledge check" (14:113) and "Knowledge check result" (14:269): one question at a time with feedback
@@ -222,9 +222,14 @@ export function QuizLesson({
           <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
             <Badge className={cn("h-6 px-3 text-xs font-semibold", passed ? "bg-success text-primary-foreground" : "bg-warning text-white")}>{passed ? "Passed" : "Not passed"}</Badge>
             <h2 className="text-[22px] leading-snug font-extrabold text-foreground">
-              {passed ? (attemptNo === 1 ? "Well done, you passed on your first attempt." : "Well done, you passed.") : "Not this time. Review and try again."}
+              {result.totalCount === 0 ? "Thank you. Your answers were sent." : passed ? (attemptNo === 1 ? "Well done, you passed on your first attempt." : "Well done, you passed.") : "Not this time. Review and try again."}
             </h2>
-            <p className="text-sm leading-normal text-muted-foreground">
+            {detail?.outcome && (
+              <p className="text-base font-bold text-foreground">
+                Your result: <span className="text-primary">{detail.outcome}</span>
+              </p>
+            )}
+            <p className={cn("text-sm leading-normal text-muted-foreground", result.totalCount === 0 && "hidden")}>
               You answered {result.correctCount} of {result.totalCount} questions correctly.
               {(detail?.passMarkPct ?? info.passMarkPct) > 0 && ` The pass mark is ${detail?.passMarkPct ?? info.passMarkPct}%.`}{" "}
               {passed ? "You can review your answers or continue with the next lesson." : attemptsLeft ? "Look at the questions below, then retake the quiz." : "You have used all attempts. Ask your manager for another."}
@@ -309,7 +314,10 @@ export function QuizLesson({
   const typed = question.type === "text" || question.type === "numeric";
   const typedAnswer = typeof answers[question.id] === "string" ? (answers[question.id] as string) : "";
   const listed = isListQuestion(question);
-  const answered = listed ? isListAnswered(question, answers[question.id]) : typed ? typedAnswer.trim() !== "" : selected.length > 0;
+  const ungraded = isUngraded(question);
+  const essay = question.type === "essay";
+  const hotspot = question.type === "hotspot";
+  const answered = listed ? isListAnswered(question, answers[question.id]) : typed || essay || hotspot ? typedAnswer.trim() !== "" : selected.length > 0;
 
   function toggle(optionId: string) {
     if (checked) return;
@@ -320,6 +328,12 @@ export function QuizLesson({
   }
 
   async function primary() {
+    // Questions without a right answer have nothing to check, so they go straight on.
+    if (ungraded) {
+      if (last) await submit(answers);
+      else setStep(step + 1);
+      return;
+    }
     if (!checked) {
       setBusy(true);
       let given: QuizAnswerFeedback | null = null;
@@ -353,7 +367,7 @@ export function QuizLesson({
       <section className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card px-5 py-5 sm:px-6">
         <h2 className="text-xl leading-snug font-extrabold text-foreground">{question.prompt}</h2>
         <p className="text-xs font-medium text-muted-foreground">
-          {listed ? listHint(question) : question.type === "text" ? "Type your answer." : question.type === "numeric" ? "Type a number." : multiple ? "Select all that apply." : "Select one answer."}
+          {essay ? "Write your answer. It is saved for your manager and not scored." : ungraded ? "There is no right or wrong answer." : hotspot ? "Click the picture where the answer is." : listed ? listHint(question) : question.type === "text" ? "Type your answer." : question.type === "numeric" ? "Type a number." : multiple ? "Select all that apply." : "Select one answer."}
         </p>
         {listed && (
           <ListQuestionInput
@@ -362,6 +376,16 @@ export function QuizLesson({
             onChange={(next) => !checked && setAnswers((prev) => ({ ...prev, [question.id]: next }))}
             locked={checked}
             correct={fb ? fb.correct : null}
+          />
+        )}
+        {essay && <EssayInput value={typedAnswer} onChange={(v) => setAnswers((prev) => ({ ...prev, [question.id]: v }))} />}
+        {hotspot && question.imageBlockId && (
+          <HotspotInput
+            src={`/enrollments/${enrollmentId}/lessons/${lesson.id}/blocks/${question.imageBlockId}/content`}
+            value={typedAnswer}
+            locked={checked}
+            regions={fb?.regions}
+            onChange={(v) => setAnswers((prev) => ({ ...prev, [question.id]: v }))}
           />
         )}
         {typed && (
@@ -377,7 +401,7 @@ export function QuizLesson({
             className={cn(fb && (fb.correct ? "border-success" : "border-destructive"))}
           />
         )}
-        {!typed && !listed && question.options.map((option) => {
+        {!typed && !listed && !essay && !hotspot && question.options.map((option) => {
           const isSel = selected.includes(option.id);
           const isCorrect = !!fb && fb.correctOptionIds.includes(option.id);
           return (
@@ -397,7 +421,7 @@ export function QuizLesson({
       {fb && (
         <div role="status" className={cn("flex flex-col gap-1 rounded-xl px-4.5 py-3.5", fb.correct ? "bg-success-tint text-success" : "bg-destructive-tint text-destructive")}>
           <p className="text-sm font-extrabold">{fb.correct ? "Correct." : "Not quite."}</p>
-          {!fb.correct && (typed || listed) && fb.correctAnswerText && fb.correctAnswerText.length > 0 && <p className="text-[13px] font-medium">Correct answer: {fb.correctAnswerText.join(listed ? "; " : ", ")}</p>}
+          {!fb.correct && !hotspot && (typed || listed) && fb.correctAnswerText && fb.correctAnswerText.length > 0 && <p className="text-[13px] font-medium">Correct answer: {fb.correctAnswerText.join(listed ? "; " : ", ")}</p>}
           {fb.explanation && <p className="text-[13px] leading-normal font-medium">{fb.explanation}</p>}
         </div>
       )}
@@ -407,7 +431,7 @@ export function QuizLesson({
           ‹ Previous question
         </Button>,
         <Button className="h-10" disabled={!answered || busy} onClick={primary}>
-          {!checked ? "Check answer" : last ? "Submit answers" : "Next question ›"}
+          {!checked && !ungraded ? "Check answer" : last ? "Submit answers" : "Next question ›"}
         </Button>,
       )}
     </div>

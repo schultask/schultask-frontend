@@ -3,6 +3,8 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { QuizAnswer, QuizQuestion } from "@/types/shared";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { ProtectedMedia } from "@/components/protected-media";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/select-field";
 import { cn } from "@/lib/utils";
@@ -13,6 +15,7 @@ import { cn } from "@/lib/utils";
 // export (player.js).
 
 export const BLANK = "___";
+export const isUngraded = (q: QuizQuestion) => q.type === "survey" || q.type === "essay" || q.type === "personality";
 export const isListQuestion = (q: QuizQuestion) => q.type === "fill_blank" || q.type === "match" || q.type === "order";
 
 const gapCount = (q: QuizQuestion) => q.blankCount ?? q.prompt.split(BLANK).length - 1;
@@ -119,4 +122,48 @@ export function ListQuestionInput({
       ))}
     </ol>
   );
+}
+
+type Region = { x: number; y: number; w: number; h: number };
+
+// Click the picture where the answer is. After checking, the right areas show as outlines.
+export function HotspotInput({ src, value, onChange, locked, regions }: { src: string; value: string; onChange: (next: string) => void; locked: boolean; regions?: Region[] }) {
+  const [x, y] = value.split(",").map(Number);
+  const placed = value !== "" && Number.isFinite(x) && Number.isFinite(y);
+  function pick(e: React.MouseEvent<HTMLDivElement>) {
+    if (locked) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const round = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
+    onChange(`${round(((e.clientX - box.left) / box.width) * 100)},${round(((e.clientY - box.top) / box.height) * 100)}`);
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label="Picture. Click where the answer is."
+        className={cn("relative w-fit max-w-full rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50", locked ? "cursor-default" : "cursor-crosshair")}
+        onClick={pick}
+        onKeyDown={(e) => {
+          // Keyboard: arrows move the mark from the middle, in 5 percent steps.
+          const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
+          if (!step || locked) return;
+          e.preventDefault();
+          const from = placed ? [x, y] : [50, 50];
+          onChange(`${Math.min(100, Math.max(0, from[0] + step[0]))},${Math.min(100, Math.max(0, from[1] + step[1]))}`);
+        }}
+      >
+        <ProtectedMedia type="image" src={src} alt="" className="max-h-96 w-auto max-w-full rounded-lg object-contain" />
+        {(regions ?? []).map((r, i) => (
+          <span key={i} aria-hidden style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }} className="pointer-events-none absolute rounded-sm border-2 border-success bg-success/20" />
+        ))}
+        {placed && <span aria-hidden style={{ left: `${x}%`, top: `${y}%` }} className="pointer-events-none absolute size-4.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-destructive shadow" />}
+      </div>
+      <p className="text-xs text-muted-foreground">{placed ? "Click again to move your mark." : "Click the picture, or focus it and use the arrow keys."}</p>
+    </div>
+  );
+}
+
+export function EssayInput({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  return <Textarea aria-label="Your answer" rows={5} maxLength={2000} value={value} onChange={(e) => onChange(e.target.value)} />;
 }
