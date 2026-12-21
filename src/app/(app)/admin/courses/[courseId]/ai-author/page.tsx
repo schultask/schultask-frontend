@@ -163,13 +163,13 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
   }
 
   return (
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
         <BuilderHeaderBar>
           <BuilderBreadcrumb trail={[{ label: course?.title ?? "…", href: `/admin/courses/${courseId}` }, { label: "AI Authoring" }]} />
         </BuilderHeaderBar>
 
-        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col overflow-hidden px-6 py-6">
-          <div ref={scrollRef} className="flex-1 space-y-6 overflow-y-auto pb-4">
+        <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden px-6 py-6">
+          <div ref={scrollRef} className="min-h-0 flex-1 space-y-6 overflow-y-auto pb-4">
             {messages.map((message) => {
               const isUser = message.role === "user";
               return (
