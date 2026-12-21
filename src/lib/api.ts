@@ -69,6 +69,45 @@ export async function apiRequest<T>(
   return res.json() as Promise<T>;
 }
 
+// A response that arrives as one JSON event per line (the AI chat). onEvent runs as each line lands.
+// In mock mode the fixture returns its events up front and they are replayed with a short pause.
+export async function apiStream<E>(
+  path: string,
+  options: { body: unknown; token?: string | null; signal?: AbortSignal; onEvent: (event: E) => void },
+): Promise<void> {
+  if (MOCKS_ENABLED) {
+    const { hasMock, mockRequest } = await import("@/mocks/adapter");
+    if (hasMock("POST", path)) {
+      for (const event of (await mockRequest<{ events: E[] }>("POST", path, options.body)).events) {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        options.onEvent(event);
+      }
+      return;
+    }
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}) },
+    body: JSON.stringify(options.body),
+    signal: options.signal,
+  });
+  if (!res.ok) throw await errorFrom(res);
+  if (!res.body) throw new ApiError(res.status, "The server sent no stream");
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    pending += value;
+    const lines = pending.split("\n");
+    pending = lines.pop() ?? "";
+    for (const line of lines) if (line.trim()) options.onEvent(JSON.parse(line) as E);
+  }
+  if (pending.trim()) options.onEvent(JSON.parse(pending) as E);
+}
+
 // Multipart upload — apiRequest always JSON-encodes its body, which can't
 // carry a File. No Content-Type header here on purpose: the browser sets
 // the multipart boundary itself when the body is a FormData.

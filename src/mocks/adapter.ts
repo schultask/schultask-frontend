@@ -197,11 +197,18 @@ const ROUTES: [method: string, pattern: string, handler: Handler][] = [
   }],
   ["POST", "/ai/jobs/:id/cancel", () => undefined],
   ["GET", "/ai/capabilities", () => ({ tools: ["web_search"] })],
-  ["POST", "/ai/chat", ({ body }) => ({
-    reply: body.tools?.includes("web_search") ? "Mock reply with a source: https://example.org/guide" : "Thanks. Who are the learners?",
-    sources: body.tools?.includes("web_search") ? [{ title: "AI literacy guide", url: "https://example.org/guide" }] : [],
-    steps: body.tools?.includes("web_search") ? [{ tool: "web_search", status: "done", input: "AI literacy guide", results: [{ title: "AI literacy guide", url: "https://example.org/guide" }] }] : [],
-  })],
+  ["POST", "/ai/chat", ({ body }) => {
+    const search = body.tools?.includes("web_search");
+    const reply = search ? "Mock reply with a source: https://example.org/guide" : "Thanks. Who are the learners?";
+    const source = { title: "AI literacy guide", url: "https://example.org/guide" };
+    return {
+      events: [
+        ...(search ? [{ type: "step", step: { tool: "web_search", status: "done", input: "AI literacy guide", results: [source] } }] : []),
+        ...(reply.match(/\S+\s*/g) ?? []).map((text: string) => ({ type: "delta", text })),
+        { type: "done", reply, sources: search ? [source] : [] },
+      ],
+    };
+  }],
   ["POST", "/ai/attachments", () => ({ id: `att_${Date.now()}` })],
   ["POST", "/ai/lessons/:id/suggest", ({ body }) => ({ ...studio.lessonSuggestionShorten, action: body.action })],
   ["GET", "/courses/:id/studio", ({ scenario }) => (scenario === "blocked" ? studio.studioReviewBlocked : studioState)],

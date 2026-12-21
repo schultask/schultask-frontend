@@ -16,3 +16,11 @@ export type ChatStep = {
   input: string;
   results: { title: string; url: string }[];
 };
+
+// What POST /ai/chat streams, one JSON event per line. A step ends the text written so far, because the
+// AI went to a tool. done carries the final text after the guardrails, and replaces what was streamed.
+export type ChatEvent =
+  | { type: "step"; step: ChatStep }
+  | { type: "delta"; text: string }
+  | { type: "done"; reply: string; sources: { title: string; url: string }[] }
+  | { type: "error"; message: string };

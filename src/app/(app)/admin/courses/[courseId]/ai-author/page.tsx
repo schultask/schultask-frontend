@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowUp, Check, ChevronDown, Copy, Globe, Paperclip, Sparkles } from "lucide-react";
-import type { ChatStep, ChatToolId } from "@/lib/chat-tools";
+import type { ChatEvent, ChatStep, ChatToolId } from "@/lib/chat-tools";
 import { ChatToolCall } from "@/components/admin/chat-tool-call";
 import { ChatToolsMenu } from "@/components/admin/chat-tools-menu";
 import type { Course } from "@/types/shared";
@@ -29,6 +29,8 @@ type ChatMessage = {
   sources?: { title: string; url: string }[];
   // The tool calls the AI made for this answer, oldest first.
   steps?: ChatStep[];
+  // True while the reply is still arriving.
+  streaming?: boolean;
   // Real send/receive time, set only when a message is actually sent or
   // replied to — the static opening line below has none, since it never
   // "arrived" at any particular moment.
@@ -109,7 +111,7 @@ function Sources({ sources }: { sources: NonNullable<ChatMessage["sources"]> }) 
 // them. Copy is the one message action that's real here, so it's the one
 // kept.
 function AiAuthorContent({ courseId }: { courseId: string }) {
-  const { authFetch } = useAuth();
+  const { authFetch, authStream } = useAuth();
   const router = useRouter();
   const outlineJob = useAiOutlineJob();
 
@@ -141,23 +143,33 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
       timestamp: formatTime(new Date()),
     };
     const next = [...messages, userMessage];
-    setMessages(next);
+    const replyId = crypto.randomUUID();
+    const patchReply = (patch: (m: ChatMessage) => ChatMessage) => setMessages((all) => all.map((m) => (m.id === replyId ? patch(m) : m)));
+    setMessages([...next, { id: replyId, role: "assistant", content: "", steps: [], streaming: true }]);
     setInput("");
     setSending(true);
     setChatError(null);
+    let failed: string | null = null;
     try {
-      const { reply, sources, steps } = await authFetch<{ reply: string; sources: ChatMessage["sources"]; steps: ChatStep[] }>("/ai/chat", {
-        method: "POST",
+      await authStream<ChatEvent>("/ai/chat", {
         body: { messages: next.map(({ role, content }) => ({ role, content })), tools: availableTools.filter((id) => enabledTools.has(id)) },
+        onEvent: (event) => {
+          // A step ends the text so far: the AI went to a tool, and the answer comes after it.
+          if (event.type === "step") patchReply((m) => ({ ...m, content: "", steps: [...(m.steps ?? []), event.step] }));
+          else if (event.type === "delta") patchReply((m) => ({ ...m, content: m.content + event.text }));
+          else if (event.type === "done") patchReply((m) => ({ ...m, content: event.reply, sources: event.sources, streaming: false, timestamp: formatTime(new Date()) }));
+          else failed = event.message;
+        },
       });
-      setMessages([
-        ...next,
-        { id: crypto.randomUUID(), role: "assistant", content: reply, sources, steps, timestamp: formatTime(new Date()) },
-      ]);
     } catch {
-      setChatError("Couldn't reach the AI. Try again.");
+      failed = "Couldn't reach the AI. Try again.";
     } finally {
       setSending(false);
+    }
+    if (failed) {
+      setChatError(failed);
+      // Keep what arrived, drop an empty reply.
+      setMessages((all) => all.flatMap((m) => (m.id !== replyId ? [m] : m.content || m.steps?.length ? [{ ...m, streaming: false }] : [])));
     }
   }
 
@@ -194,7 +206,7 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
                       <MessageScrollerItem key={message.id} messageId={message.id} scrollAnchor={isUser}>
                         <Message align={isUser ? "end" : "start"}>
                           {!isUser && (
-                            <MessageAvatar className="size-8 self-start bg-primary/10 text-primary">
+                            <MessageAvatar className="size-8 self-start bg-primary/10 text-primary group-has-data-[slot=message-footer]/message:translate-y-0">
                               <Sparkles className="size-4" strokeWidth={1.75} />
                             </MessageAvatar>
                           )}
@@ -204,11 +216,19 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
                               {message.timestamp && <span>{message.timestamp}</span>}
                             </MessageHeader>
                             {message.steps?.map((step, i) => <ChatToolCall key={i} step={step} />)}
-                            <Bubble align={isUser ? "end" : "start"} variant={isUser ? "default" : "muted"}>
-                              <BubbleContent className="rounded-2xl text-sm whitespace-pre-wrap">{message.content}</BubbleContent>
-                            </Bubble>
+                            {message.content ? (
+                              <Bubble align={isUser ? "end" : "start"} variant={isUser ? "default" : "muted"}>
+                                <BubbleContent className="rounded-2xl text-sm whitespace-pre-wrap">{message.content}</BubbleContent>
+                              </Bubble>
+                            ) : (
+                              message.streaming && (
+                                <p className="px-3 text-xs text-muted-foreground" role="status">
+                                  {message.steps?.length ? "Writing the answer…" : "Thinking…"}
+                                </p>
+                              )
+                            )}
                             {message.sources && message.sources.length > 0 && <Sources sources={message.sources} />}
-                            {!isUser && message.id !== "opening" && (
+                            {!isUser && message.id !== "opening" && !message.streaming && message.content && (
                               <MessageFooter className="opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100">
                                 <CopyButton text={message.content} />
                               </MessageFooter>
@@ -218,20 +238,6 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
                       </MessageScrollerItem>
                     );
                   })}
-                  {sending && (
-                    <MessageScrollerItem messageId="pending">
-                      <Message>
-                        <MessageAvatar className="size-8 self-start bg-primary/10 text-primary">
-                          <Sparkles className="size-4" strokeWidth={1.75} />
-                        </MessageAvatar>
-                        <MessageContent>
-                          <p className="px-3 pt-1.5 text-xs text-muted-foreground" role="status">
-                            Thinking…
-                          </p>
-                        </MessageContent>
-                      </Message>
-                    </MessageScrollerItem>
-                  )}
                 </MessageScrollerContent>
               </MessageScrollerViewport>
               <MessageScrollerButton className="left-1/2 right-auto size-8 rounded-full border border-border bg-card shadow-sm" />
