@@ -150,6 +150,7 @@ export type Course = {
   status: CourseStatus;
   aiGenerated: boolean;
   thumbnailKey: string | null;
+  repeatEveryMonths?: number | null; // mandatory courses start again this many months after completion
   createdBy: string;
   createdAt: string;
   updatedAt: string;

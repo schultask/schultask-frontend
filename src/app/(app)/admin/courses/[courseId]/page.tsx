@@ -54,6 +54,7 @@ import {
 import { ProtectedMedia } from "@/components/protected-media";
 import { CourseCover } from "@/components/course-cover";
 import { CourseLearners } from "@/components/admin/course-learners";
+import { CourseRepeat } from "@/components/admin/course-repeat";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -498,6 +499,7 @@ function BuilderContent({ courseId }: { courseId: string }) {
             </CardContent>
           </Card>
 
+          <CourseRepeat courseId={courseId} months={course.repeatEveryMonths ?? null} />
           <CourseLearners courseId={courseId} />
         </aside>
         </div>
