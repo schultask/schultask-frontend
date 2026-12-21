@@ -42,3 +42,18 @@ export function CardGridSkeleton({ count = 6, cover = "h-28" }: { count?: number
     </div>
   );
 }
+
+// Generic page placeholder for routes with no shape of their own: a title, a line, and a few cards. It shows
+// the moment a link is clicked, while the route's code and data load.
+export function PageSkeleton() {
+  return (
+    <div className="flex flex-col gap-6 p-6" aria-busy aria-label="Loading">
+      <div className="flex flex-col gap-2">
+        <Block className="h-6 w-1/4 rounded" />
+        <Block className="h-3 w-1/3 rounded" />
+      </div>
+      <CardGridSkeleton count={3} cover="h-20" />
+      <TableSkeleton rows={4} label="Loading" />
+    </div>
+  );
+}
