@@ -200,6 +200,7 @@ const ROUTES: [method: string, pattern: string, handler: Handler][] = [
   ["POST", "/ai/chat", ({ body }) => ({
     reply: body.tools?.includes("web_search") ? "Mock reply with a source: https://example.org/guide" : "Thanks. Who are the learners?",
     sources: body.tools?.includes("web_search") ? [{ title: "AI literacy guide", url: "https://example.org/guide" }] : [],
+    steps: body.tools?.includes("web_search") ? [{ tool: "web_search", status: "done", input: "AI literacy guide", results: [{ title: "AI literacy guide", url: "https://example.org/guide" }] }] : [],
   })],
   ["POST", "/ai/attachments", () => ({ id: `att_${Date.now()}` })],
   ["POST", "/ai/lessons/:id/suggest", ({ body }) => ({ ...studio.lessonSuggestionShorten, action: body.action })],

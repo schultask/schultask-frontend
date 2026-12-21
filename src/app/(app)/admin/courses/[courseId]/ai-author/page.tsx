@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowUp, Check, ChevronDown, Copy, Globe, Paperclip, Sparkles } from "lucide-react";
-import type { ChatToolId } from "@/lib/chat-tools";
+import type { ChatStep, ChatToolId } from "@/lib/chat-tools";
+import { ChatToolCall } from "@/components/admin/chat-tool-call";
 import { ChatToolsMenu } from "@/components/admin/chat-tools-menu";
 import type { Course } from "@/types/shared";
 import { useAuth } from "@/lib/auth-context";
@@ -26,6 +27,8 @@ type ChatMessage = {
   content: string;
   // Web pages the answer used. Only addresses the server really found, never ones the AI wrote.
   sources?: { title: string; url: string }[];
+  // The tool calls the AI made for this answer, oldest first.
+  steps?: ChatStep[];
   // Real send/receive time, set only when a message is actually sent or
   // replied to — the static opening line below has none, since it never
   // "arrived" at any particular moment.
@@ -143,13 +146,13 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
     setSending(true);
     setChatError(null);
     try {
-      const { reply, sources } = await authFetch<{ reply: string; sources: ChatMessage["sources"] }>("/ai/chat", {
+      const { reply, sources, steps } = await authFetch<{ reply: string; sources: ChatMessage["sources"]; steps: ChatStep[] }>("/ai/chat", {
         method: "POST",
         body: { messages: next.map(({ role, content }) => ({ role, content })), tools: availableTools.filter((id) => enabledTools.has(id)) },
       });
       setMessages([
         ...next,
-        { id: crypto.randomUUID(), role: "assistant", content: reply, sources, timestamp: formatTime(new Date()) },
+        { id: crypto.randomUUID(), role: "assistant", content: reply, sources, steps, timestamp: formatTime(new Date()) },
       ]);
     } catch {
       setChatError("Couldn't reach the AI. Try again.");
@@ -200,6 +203,7 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
                               <span className="text-sm font-semibold text-foreground">{isUser ? "You" : "Schultask AI"}</span>
                               {message.timestamp && <span>{message.timestamp}</span>}
                             </MessageHeader>
+                            {message.steps?.map((step, i) => <ChatToolCall key={i} step={step} />)}
                             <Bubble align={isUser ? "end" : "start"} variant={isUser ? "default" : "muted"}>
                               <BubbleContent className="rounded-2xl text-sm whitespace-pre-wrap">{message.content}</BubbleContent>
                             </Bubble>
@@ -230,7 +234,7 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
                   )}
                 </MessageScrollerContent>
               </MessageScrollerViewport>
-              <MessageScrollerButton />
+              <MessageScrollerButton className="left-1/2 right-auto size-8 rounded-full border border-border bg-card shadow-sm" />
             </MessageScroller>
           </MessageScrollerProvider>
 
