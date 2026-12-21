@@ -20,7 +20,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Plus, Trash2, Upload } from "lucide-react";
+import { GripVertical, Plus, Save, Trash2, Upload } from "lucide-react";
 import type { Course, CourseModule, LessonBlock, LessonContentType, QuizQuestion, QuizQuestionType } from "@/types/shared";
 import { useAuth } from "@/lib/auth-context";
 import { isManagerOrAdmin } from "@/lib/roles";
@@ -109,10 +109,41 @@ function useBlockDragSensors() {
   );
 }
 
-function EditorBreadcrumb({ courseTitle, courseId, lessonTitle }: { courseTitle: string; courseId: string; lessonTitle: string }) {
+type SaveState = "saved" | "saving" | "failed";
+
+// Every field in this editor saves itself when it loses focus. This bar makes that visible and
+// gives a Save button that does the same on demand: clicking it moves focus off the field being
+// edited, which triggers that field's save.
+function EditorBreadcrumb({
+  courseTitle,
+  courseId,
+  lessonTitle,
+  saveState,
+}: {
+  courseTitle: string;
+  courseId: string;
+  lessonTitle: string;
+  saveState: SaveState;
+}) {
   return (
     <BuilderHeaderBar>
       <BuilderBreadcrumb trail={[{ label: courseTitle, href: `/admin/courses/${courseId}` }, { label: lessonTitle }]} />
+      <div className="flex-1" />
+      <span
+        role="status"
+        className={cn("text-xs", saveState === "failed" ? "text-destructive" : "text-muted-foreground")}
+      >
+        {saveState === "saving" ? "Saving…" : saveState === "failed" ? "Not saved" : "All changes saved"}
+      </span>
+      <Button
+        type="button"
+        size="sm"
+        disabled={saveState === "saving"}
+        onClick={() => (document.activeElement as HTMLElement | null)?.blur()}
+      >
+        <Save />
+        Save
+      </Button>
     </BuilderHeaderBar>
   );
 }
@@ -639,6 +670,7 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
   const [course, setCourse] = useState<CourseWithModules | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("saved");
   const [title, setTitle] = useState("");
 
   const load = useCallback(() => {
@@ -668,11 +700,14 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
+    setSaveState("saving");
     setError(null);
     try {
       await action();
       await load();
+      setSaveState("saved");
     } catch (err) {
+      setSaveState("failed");
       setError(err instanceof ApiError ? err.message : "That action failed. Try again.");
     } finally {
       setBusy(false);
@@ -744,7 +779,7 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
 
   return (
       <div className="flex flex-1 flex-col">
-        <EditorBreadcrumb courseTitle={course.title} courseId={courseId} lessonTitle={lesson.title} />
+        <EditorBreadcrumb courseTitle={course.title} courseId={courseId} lessonTitle={lesson.title} saveState={saveState} />
         <div className="mx-auto w-full max-w-2xl flex-1 px-6 py-10">
           <Input
             value={title}
