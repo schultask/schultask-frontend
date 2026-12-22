@@ -20,7 +20,7 @@ const dropdown = "flex items-center gap-2 rounded-lg border border-border bg-car
 export function CatalogScreen({ label, className }: { label: string; className?: string }) {
   return (
     <Screen label={label} width={1200} height={1120} className={className}>
-      <div className="h-full overflow-y-auto bg-background [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="h-full overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div className="flex flex-col gap-7 p-8">
         <TopBar now={NOW} className="mk-rise" />
         <div className="mk-rise flex items-end gap-3" style={d(1)}>

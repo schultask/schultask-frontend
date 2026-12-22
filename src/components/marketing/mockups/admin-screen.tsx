@@ -104,7 +104,7 @@ function Chart() {
 export function AdminScreen({ label, className }: { label: string; className?: string }) {
   return (
     <Screen label={label} width={1248} height={880} className={className}>
-      <div className="flex h-full bg-background">
+      <div className="flex h-full">
         <AppSidebar role="admin" active="dashboard" name="Julia Hartmann" initials="JH" />
         <div className="min-w-0 flex-1 overflow-hidden">
           <div className="mx-auto flex w-full max-w-336 flex-col gap-7 p-8">

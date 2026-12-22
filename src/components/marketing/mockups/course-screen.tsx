@@ -30,7 +30,7 @@ const Dot = ({ kind }: { kind: "done" | "now" | "todo" }) =>
 export function CourseScreen({ label, className }: { label: string; className?: string }) {
   return (
     <Screen label={label} width={1248} height={880} className={className}>
-      <div className="flex h-full bg-background">
+      <div className="flex h-full">
         <AppSidebar role="learner" active="courses" name="Anna Schneider" initials="AS" />
         <div className="min-w-0 flex-1 overflow-hidden">
           <div className="mx-auto flex w-full max-w-296 flex-col gap-6 p-8">
