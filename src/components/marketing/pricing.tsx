@@ -40,7 +40,7 @@ export function Pricing({ t }: { t: Content["pricing"] }) {
               </div>
               <p className="text-sm text-muted-foreground">{plan.for}</p>
               <p className="flex flex-wrap items-baseline gap-2">
-                <span className="text-[44px] leading-tight font-bold text-foreground">{plan.price}</span>
+                <span className="text-[30px] leading-tight font-bold text-foreground md:text-[34px]">{plan.price}</span>
                 <span className="text-[13px] text-muted-foreground">{plan.unit}</span>
               </p>
               <Button

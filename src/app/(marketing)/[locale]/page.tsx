@@ -46,7 +46,7 @@ export default async function LandingPage({ params }: Props) {
         <Security t={t.security} />
         <Pricing t={t.pricing} />
         <Faq t={t.faq} />
-        <FinalCta t={t.cta} />
+        <FinalCta t={t.cta} locale={locale} />
       </main>
       <Footer t={t.footer} locale={locale} />
       <BackToTop label={t.backToTop} />

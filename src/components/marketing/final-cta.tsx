@@ -1,12 +1,10 @@
-import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Reveal } from "./reveal";
 import { d } from "./mockups/mock-ui";
-import { DEMO_HREF } from "./constants";
-import type { Content } from "./content";
+import type { Content, Locale } from "./content";
+import { ContactForm } from "./contact-form";
 import { Glow } from "./glow";
 
-export function FinalCta({ t }: { t: Content["cta"] }) {
+export function FinalCta({ t, locale }: { t: Content["cta"]; locale: Locale }) {
   return (
     <section id="demo" className="relative isolate overflow-hidden scroll-mt-16 py-12 md:py-24">
       <Glow waves={[{ side: "left", at: 45 }, { side: "right", at: 60 }]} />
@@ -22,21 +20,8 @@ export function FinalCta({ t }: { t: Content["cta"] }) {
           <p className="relative text-base leading-[26px] text-white/85 md:text-[17px] md:leading-[27px]">
             {t.body}
           </p>
-          <div className="relative flex w-full flex-col gap-3.5 md:w-auto md:flex-row">
-            <Button asChild size="cta" className="bg-card text-primary hover:bg-card/90">
-              <a href={DEMO_HREF}>
-                {t.primary}
-                <ArrowRight aria-hidden />
-              </a>
-            </Button>
-            <Button
-              asChild
-              size="cta"
-              variant="outline"
-              className="border-white/50 bg-transparent text-white shadow-none hover:bg-white/10 hover:text-white"
-            >
-              <a href={DEMO_HREF}>{t.secondary}</a>
-            </Button>
+          <div className="relative mt-3 w-full max-w-[640px] rounded-2xl bg-card p-6 shadow-[0_20px_40px_rgba(23,20,80,0.25)] md:p-8">
+            <ContactForm t={t.form} locale={locale} />
           </div>
         </div>
       </Reveal>
