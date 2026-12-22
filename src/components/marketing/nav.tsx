@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AccountLink } from "./account-link";
 import { DEMO_HREF } from "./constants";
 import type { Content, Locale } from "./content";
 
@@ -21,9 +22,7 @@ export function Nav({ t, locale }: { t: Content["nav"]; locale: Locale }) {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3 md:ml-0">
-          <Link href="/login" className="hidden text-[15px] font-medium text-foreground md:block">
-            {t.signIn}
-          </Link>
+          <AccountLink signIn={t.signIn} dashboard={t.dashboard} className="hidden text-[15px] font-medium text-foreground md:block" />
           <Button asChild size="cta-sm" className="h-[39px] px-3.5 md:h-[43px] md:px-[22px]">
             <a href={DEMO_HREF}>{t.bookDemo}</a>
           </Button>
@@ -37,9 +36,7 @@ export function Nav({ t, locale }: { t: Content["nav"]; locale: Locale }) {
                   {l.label}
                 </a>
               ))}
-              <Link href="/login" className="rounded-lg px-3 py-2 hover:bg-secondary">
-                {t.signIn}
-              </Link>
+              <AccountLink signIn={t.signIn} dashboard={t.dashboard} className="rounded-lg px-3 py-2 hover:bg-secondary" />
             </div>
           </details>
         </div>
