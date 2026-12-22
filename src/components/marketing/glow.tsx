@@ -25,15 +25,15 @@ function randomLook(at: number): Look {
   const tilt = between(-8, 8);
   // The edge that sits on the page edge swings inward when the picture tilts. Pushing the picture out by that much
   // keeps the edge off screen, plus a little extra so how far it sticks out still varies.
-  const swing = (art.ratio / 2) * Math.sin((Math.abs(tilt) * Math.PI) / 180);
+  const swing = (art.ratio / 2) * Math.sin(((Math.abs(tilt) + 5) * Math.PI) / 180);
   return {
     art,
     tilt,
-    zoom: between(1.06, 1.12),
+    zoom: between(1.14, 1.22),
     offset: (swing + between(0, 0.06)) * 100,
     top: at + between(-8, 8),
-    seconds: between(14, 22),
-    delay: -between(0, 14),
+    seconds: between(7, 11),
+    delay: -between(0, 8),
   };
 }
 

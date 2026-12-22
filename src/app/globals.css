@@ -427,8 +427,8 @@ body {
   from { opacity: 0; }
 }
 @keyframes glow-drift {
-  from { transform: rotate(var(--tilt)) scale(1); }
-  to { transform: rotate(calc(var(--tilt) + 3deg)) scale(var(--zoom)); }
+  from { transform: rotate(calc(var(--tilt) - 5deg)) scale(1); }
+  to { transform: rotate(calc(var(--tilt) + 5deg)) scale(var(--zoom)); }
 }
 .glow-wave {
   transform: rotate(var(--tilt));
