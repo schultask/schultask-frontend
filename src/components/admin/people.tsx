@@ -193,8 +193,53 @@ function TeamsTable({ teams }: { teams: Team[] }) {
           <span className="text-muted-foreground">{t.memberCount}</span>
         </div>
       ))}
-      {teams.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">No teams yet.</p>}
+      {teams.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">No teams yet. Create one above, then pick it when you invite people.</p>}
     </div>
+  );
+}
+
+function NewTeamForm({ onCreated }: { onCreated: (t: Team) => void }) {
+  const { authFetch } = useAuth();
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const trimmed = name.trim();
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    if (!trimmed || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onCreated(await authFetch<Team>("/teams", { method: "POST", body: { name: trimmed } }));
+      setName("");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn’t create the team.");
+    }
+    setBusy(false);
+  }
+
+  return (
+    <form onSubmit={create} className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={60}
+          placeholder="New team name, for example Sales"
+          aria-label="New team name"
+          className="h-10 w-80 max-w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        />
+        <Button type="submit" className="h-10" disabled={!trimmed || busy}>
+          <Plus aria-hidden /> {busy ? "Creating…" : "Create team"}
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -284,7 +329,10 @@ export function AdminPeople() {
         </div>
 
         {tab === "teams" ? (
-          <TeamsTable teams={teams} />
+          <>
+            <NewTeamForm onCreated={(t) => setTeams((prev) => [...prev, t].sort((a, b) => a.name.localeCompare(b.name)))} />
+            <TeamsTable teams={teams} />
+          </>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-3">
