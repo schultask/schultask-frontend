@@ -242,6 +242,20 @@ body {
   font-size: 1.15em;
   font-weight: 600;
 }
+.rich-content h3,
+.rich-content h4 {
+  margin: 1.2em 0 0.3em;
+  font-size: 1.05em;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+.rich-content h3:first-child {
+  margin-top: 0;
+}
+.rich-content strong {
+  font-weight: 600;
+  color: var(--color-foreground);
+}
 .rich-content p {
   margin: 0.5em 0;
 }
@@ -405,5 +419,22 @@ body {
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .rv-stage:not([data-live]) .rv {
     opacity: 0;
+  }
+}
+
+/* Landing page waves (components/marketing/glow.tsx): fade in, then tilt and slowly zoom in and out. */
+@keyframes glow-in {
+  from { opacity: 0; }
+}
+@keyframes glow-drift {
+  from { transform: rotate(calc(var(--tilt) - 5deg)) scale(1); }
+  to { transform: rotate(calc(var(--tilt) + 5deg)) scale(var(--zoom)); }
+}
+.glow-wave {
+  transform: rotate(var(--tilt));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow-wave {
+    animation: glow-in 1.4s ease-out both, glow-drift var(--drift) ease-in-out infinite alternate;
   }
 }

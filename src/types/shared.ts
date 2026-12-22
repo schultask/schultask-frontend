@@ -4,7 +4,7 @@ export type HealthStatus = {
 };
 
 export type CourseStatus = "draft" | "published";
-export type LessonContentType = "video" | "text" | "quiz" | "file" | "image";
+export type LessonContentType = "video" | "text" | "quiz" | "file" | "image" | "audio" | "embed" | "acknowledgement" | "interactive" | "practice";
 export type EnrollmentStatus = "not_started" | "in_progress" | "completed";
 export type LearningEventVerb =
   | "course_started"
@@ -21,6 +21,8 @@ export type AuthUser = {
   // added so the frontend can gate role-specific UI (e.g. the analytics
   // dashboard) without a second request.
   userRoles: { role: { name: string } }[];
+  // True for the person who signed the company up, the only one who sees billing.
+  isOwner?: boolean;
 };
 
 // Shared by AnalyticsOrgOverview.dau (org-wide) and GET /analytics/me/weekly-activity
@@ -114,8 +116,8 @@ export type Lesson = {
 // QuizQuestion carries the optional fields rather than two separate types.
 // `type` defaults to "single" when absent, so quiz data written before
 // multi-select existed keeps behaving exactly as it did.
-export type QuizOption = { id: string; text: string };
-export type QuizQuestionType = "single" | "multiple";
+export type QuizOption = { id: string; text: string; /** personality: the result this answer counts towards */ outcome?: string };
+export type QuizQuestionType = "single" | "multiple" | "text" | "numeric" | "fill_blank" | "match" | "order" | "hotspot" | "survey" | "essay" | "personality";
 export type QuizQuestion = {
   id: string;
   prompt: string;
@@ -123,8 +125,28 @@ export type QuizQuestion = {
   type?: QuizQuestionType;
   correctOptionId?: string;
   correctOptionIds?: string[];
+  // text: typed answers that count as right. numeric: the right number and how far off is still right.
+  acceptedAnswers?: string[];
+  numericAnswer?: number;
+  tolerance?: number;
+  // "multiple" with style "words": the options are words in a sentence the learner marks.
+  style?: "words";
+  // fill_blank: the prompt holds one "___" per gap. blanks[i] lists the answers that fit gap i. With wordBank
+  // the learner picks from the answers plus the distractors. The learner only receives blankCount and wordBank.
+  blanks?: string[][];
+  wordBank?: boolean | string[];
+  distractors?: string[];
+  blankCount?: number;
+  // match: each pair links a left text to one of the options (the right texts). The learner receives no correctOptionId.
+  pairs?: { id: string; left: string; correctOptionId?: string }[];
+  // order: options are stored in the right order. The server sends them shuffled.
+  // hotspot: the learner clicks on the image block imageBlockId (same lesson). regions are the right areas, in
+  // percent of the picture. The learner never receives them. The answer is the click as "x,y".
+  imageBlockId?: string;
+  regions?: { x: number; y: number; w: number; h: number }[];
+  // survey, essay and personality have no right answer, so they are left out of the score.
 };
-export type QuizContent = { questions: QuizQuestion[]; passingScorePct?: number };
+export type QuizContent = { questions: QuizQuestion[]; passingScorePct?: number; /** Absent or 0 = unlimited attempts. */ maxAttempts?: number };
 
 export type QuizAnswer = string | string[];
 export type QuizSubmitResult = {
@@ -150,6 +172,7 @@ export type Course = {
   status: CourseStatus;
   aiGenerated: boolean;
   thumbnailKey: string | null;
+  repeatEveryMonths?: number | null; // mandatory courses start again this many months after completion
   createdBy: string;
   createdAt: string;
   updatedAt: string;

@@ -4,12 +4,24 @@ import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
+import Underline from "@tiptap/extension-underline";
+import Highlight from "@tiptap/extension-highlight";
+import TextAlign from "@tiptap/extension-text-align";
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Bold,
+  Highlighter,
   Italic,
+  Minus,
+  RemoveFormatting,
+  Strikethrough,
+  Underline as UnderlineIcon,
   List,
   ListOrdered,
   Heading2,
+  Heading3,
   Link as LinkIcon,
   Quote,
   Undo,
@@ -72,12 +84,64 @@ function Toolbar({ editor }: { editor: Editor }) {
         <Italic />
       </ToolbarButton>
       <ToolbarButton
+        label="Underline"
+        active={editor.isActive("underline")}
+        onClick={() => editor.chain().focus().toggleUnderline().run()}
+      >
+        <UnderlineIcon />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Strikethrough"
+        active={editor.isActive("strike")}
+        onClick={() => editor.chain().focus().toggleStrike().run()}
+      >
+        <Strikethrough />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Highlight"
+        active={editor.isActive("highlight")}
+        onClick={() => editor.chain().focus().toggleHighlight().run()}
+      >
+        <Highlighter />
+      </ToolbarButton>
+      <div className="mx-1 h-4 w-px bg-border" />
+      <ToolbarButton
         label="Heading"
         active={editor.isActive("heading", { level: 2 })}
         onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
       >
         <Heading2 />
       </ToolbarButton>
+      <ToolbarButton
+        label="Subheading"
+        active={editor.isActive("heading", { level: 3 })}
+        onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+      >
+        <Heading3 />
+      </ToolbarButton>
+      <div className="mx-1 h-4 w-px bg-border" />
+      <ToolbarButton
+        label="Align left"
+        active={editor.isActive({ textAlign: "left" })}
+        onClick={() => editor.chain().focus().setTextAlign("left").run()}
+      >
+        <AlignLeft />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Align center"
+        active={editor.isActive({ textAlign: "center" })}
+        onClick={() => editor.chain().focus().setTextAlign("center").run()}
+      >
+        <AlignCenter />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Align right"
+        active={editor.isActive({ textAlign: "right" })}
+        onClick={() => editor.chain().focus().setTextAlign("right").run()}
+      >
+        <AlignRight />
+      </ToolbarButton>
+      <div className="mx-1 h-4 w-px bg-border" />
       <ToolbarButton
         label="Bullet list"
         active={editor.isActive("bulletList")}
@@ -109,6 +173,15 @@ function Toolbar({ editor }: { editor: Editor }) {
         }}
       >
         <LinkIcon />
+      </ToolbarButton>
+      <ToolbarButton label="Divider" onClick={() => editor.chain().focus().setHorizontalRule().run()}>
+        <Minus />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Clear formatting"
+        onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()}
+      >
+        <RemoveFormatting />
       </ToolbarButton>
       <div className="mx-1 h-4 w-px bg-border" />
       <ToolbarButton
@@ -145,6 +218,9 @@ export function RichTextEditor({
     extensions: [
       StarterKit,
       Link.configure({ openOnClick: false, autolink: true }),
+      Underline,
+      Highlight,
+      TextAlign.configure({ types: ["heading", "paragraph"] }),
       Placeholder.configure({ placeholder: placeholder ?? "Lesson content the learner will read" }),
     ],
     content: value,

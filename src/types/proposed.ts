@@ -155,7 +155,7 @@ export type MyWeeklyActivity = WeeklyActivityPoint[];
 // ───────────────────────────── learner: course player ─────────────────────────────
 
 // Quiz facts the knowledge-check header shows ("Quiz · 5 questions", "Pass mark 80%", "Attempt 1 of 3", "Not timed").
-export type QuizInfo = { questionCount: number; passMarkPct: number; attempt: number; maxAttempts: number; timed: boolean };
+export type QuizInfo = { questionCount: number; passMarkPct: number; attempt: number; maxAttempts: number; /** True when the learner has no attempts left. */ exhausted?: boolean; timed: boolean };
 export type LessonMeta = {
   kind: LessonKind;
   durationMinutes: number;
@@ -171,9 +171,9 @@ export type LessonMeta = {
 export type TextBlockJson = {
   body?: string;
   heading?: string;
-  variant?: "paragraph" | "cards" | "callout" | "example" | "self_check";
-  items?: { title: string; body: string }[]; // cards
-  label?: string; // callout
+  variant?: "paragraph" | "cards" | "callout" | "example" | "self_check" | "statement" | "quote" | "steps" | "continue";
+  items?: { title: string; body: string }[]; // cards and steps
+  label?: string; // callout, and who said it for a quote
   title?: string; // example
   prompt?: string; // self_check
   answer?: string; // self_check
@@ -201,6 +201,7 @@ export type LearnerCourseView = EnrollmentWithCourseDetail & {
   topicTags: string[]; // authored tags shown in the course hero, e.g. "Compliance"
   learningOutcomes: string[];
   lessonMeta: Record<string, LessonMeta>; // keyed by lessonId
+  acknowledgedBlockIds?: string[]; // acknowledgement blocks the learner already confirmed
   currentLessonId: string | null;
   // The UI words the requirement ("Finish all 5 lessons…") from these numbers.
   certificate: { available: boolean; requiredLessonCount: number; finalQuizPassMarkPct: number | null };
@@ -224,12 +225,13 @@ export type QuizReviewItem = {
 export type QuizSubmitResultDetail = QuizSubmitResult & {
   passMarkPct: number;
   attemptNumber: number;
+  outcome?: string | null; // personality questions: the result the answers point to
   byTopic: QuizTopicScore[];
   toReview: QuizReviewItem[];
 };
 // Per-question feedback shown right after answering inside a knowledge check.
 // POST /enrollments/:id/lessons/:lessonId/blocks/:blockId/quiz-answer { questionId, answer } → QuizAnswerFeedback
-export type QuizAnswerFeedback = { questionId: string; correct: boolean; correctOptionIds: string[]; explanation: string };
+export type QuizAnswerFeedback = { questionId: string; correct: boolean; correctOptionIds: string[]; correctAnswerText?: string[]; regions?: { x: number; y: number; w: number; h: number }[]; explanation: string };
 
 // ───────────────────────────── certificates ─────────────────────────────
 
@@ -469,6 +471,7 @@ export type AiDraftRequest = {
   language: Language;
   tone: StudioTone;
   attachmentIds: string[]; // from the existing MinIO upload pattern; ≤ 20 MB each, PDF/DOCX/TXT
+  reviewOutline?: boolean; // stop after the outline, so the author approves it before any lesson is written
 };
 export type AiDraftStart = { jobId: string; courseId: string };
 // POST /ai/attachments (multipart, ≤ 20 MB, PDF/DOCX/TXT) → { id } to send in AiDraftRequest.attachmentIds. POST /ai/jobs/:id/cancel → 204.
@@ -513,6 +516,7 @@ export type StudioReview = {
   status: Course["status"];
   version: number;
   aiGenerated: boolean;
+  outlineApproval?: boolean; // the outline waits for the author, and no lesson is written yet
   reviewedLessonCount: number;
   lessonCount: number;
   modules: CourseModule[]; // existing nested shape, quiz answers INCLUDED (admin view)
@@ -520,8 +524,10 @@ export type StudioReview = {
   checks: QualityCheck[];
 };
 export type LessonSuggestionAction = "shorten" | "add_example" | "simplify" | "translate_de";
+// POST /ai/lessons/:id/write answers with the same shape and action "write". It only works on a lesson with no text yet.
+export type LessonProposalAction = LessonSuggestionAction | "write";
 // POST /ai/lessons/:id/suggest — suggestion is applied only on Accept (PATCH /lessons/:id).
-export type LessonSuggestion = { action: LessonSuggestionAction; proposedBodyHtml: string; estimatedMinutes: number };
+export type LessonSuggestion = { action: LessonProposalAction; proposedBodyHtml: string; estimatedMinutes: number };
 export type PublishChecks = {
   canPublish: boolean;
   summary: { moduleCount: number; durationMinutes: number; quizPassMarkPct: number; languages: Language[] };
@@ -547,13 +553,28 @@ export type CompanySettings = {
   certificateSigner: { name: string; title: string };
   defaults: { remindersOn: boolean; quizPassMarkPct: number };
 };
+// What an admin can change about the AI chat's guardrails. The fixed protections are not here.
+export type AiGuardrails = {
+  personalData: boolean;
+  injection: boolean;
+  unknownLinks: boolean;
+  maxSearches: number;
+  maxPageReads: number;
+  blockedTerms: string[];
+  blockedDomains: string[];
+};
+export type AiGuardrailLogEntry = { id: string; createdAt: IsoDateTime; user: string; tool: "web_search" | "read_web_page" | "reply"; rule: string; detail: string };
 export type PrivacySettings = {
   hosting: { region: string; processors: { name: string; purpose: string; region: string }[] };
   aiProvider: { name: string; mode: "test" | "eu_hosted" };
   retentionMonths: number;
-  ai: { draftingEnabled: boolean; uploadedDocumentsAllowed: boolean };
+  // webSearchAvailable is false when the server has no search service: the switch then does nothing.
+  ai: { draftingEnabled: boolean; uploadedDocumentsAllowed: boolean; webSearchEnabled: boolean; webSearchAvailable: boolean; guardrails: AiGuardrails };
+  // available is false when the server has no picture service key: the switch then does nothing.
+  imageSearch: { enabled: boolean; available: boolean };
   leaderboard: { enabled: boolean; policy: LeaderboardPolicy };
   publicCertificateVerification: boolean;
+  namedResultsForManagers?: boolean; // false (default): managers see totals only, named results are for admins
 };
 export type AiDraftLogEntry = { id: string; courseId: string; courseTitle: string; createdAt: IsoDateTime; createdBy: string; usedUploadedDocument: boolean };
 
@@ -603,3 +624,12 @@ export type EmailPayload = {
 export type SystemErrorPayload = { statusCode: 404 | 500; errorId: string | null }; // never a stack trace
 
 export type { EnrollmentStatus, LessonContentType };
+
+// GET /courses/:id/enrollments (manager/admin). `quizzes` lists only quizzes with an attempt limit; `limit`
+// already includes any attempts a manager granted. POST .../enrollments/:enrollmentId/quiz-attempt-grants
+// takes { blockId, extraAttempts (1-10), reason? }.
+export type CourseEnrollmentRow = {
+  id: string;
+  user: { id: string; name: string; email: string };
+  quizzes: { blockId: string; lessonTitle: string; used: number; limit: number }[];
+};

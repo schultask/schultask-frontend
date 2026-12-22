@@ -1,5 +1,9 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
+// Mocks exist for development only. NODE_ENV is inlined at build time, so a production build drops the
+// adapter and every fixture even if NEXT_PUBLIC_USE_MOCKS is set by mistake.
+const MOCKS_ENABLED = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_USE_MOCKS === "1";
+
 // Machine-readable extras the server may add to an error body (see ApiErrorBody in types/proposed.ts).
 // The UI switches on these, never on `message`.
 export type ApiErrorDetails = { code?: string; attemptsLeft?: number; retryAfterSeconds?: number };
@@ -43,11 +47,12 @@ export async function apiRequest<T>(
   path: string,
   options: { method?: string; body?: unknown; token?: string | null } = {},
 ): Promise<T> {
-  // Track A of the UI renewal (PLAN.md §11.4): answer from typed fixtures instead of the network.
-  // The flag is replaced at build time, so the adapter is dropped from production bundles when it is off.
-  if (process.env.NEXT_PUBLIC_USE_MOCKS === "1") {
-    const { mockRequest } = await import("@/mocks/adapter");
-    return mockRequest<T>(options.method ?? "GET", path, options.body);
+  // Dev only: answer from typed fixtures. Routes with no fixture go to the real backend, so a finished
+  // endpoint keeps working once its mock line is deleted (and before that, if no mock exists).
+  if (MOCKS_ENABLED) {
+    const { hasMock, mockRequest } = await import("@/mocks/adapter");
+    const method = options.method ?? "GET";
+    if (hasMock(method, path)) return mockRequest<T>(method, path, options.body);
   }
 
   const res = await fetch(`${API_BASE}${path}`, {
@@ -64,13 +69,52 @@ export async function apiRequest<T>(
   return res.json() as Promise<T>;
 }
 
+// A response that arrives as one JSON event per line (the AI chat). onEvent runs as each line lands.
+// In mock mode the fixture returns its events up front and they are replayed with a short pause.
+export async function apiStream<E>(
+  path: string,
+  options: { body: unknown; token?: string | null; signal?: AbortSignal; onEvent: (event: E) => void },
+): Promise<void> {
+  if (MOCKS_ENABLED) {
+    const { hasMock, mockRequest } = await import("@/mocks/adapter");
+    if (hasMock("POST", path)) {
+      for (const event of (await mockRequest<{ events: E[] }>("POST", path, options.body)).events) {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        options.onEvent(event);
+      }
+      return;
+    }
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}) },
+    body: JSON.stringify(options.body),
+    signal: options.signal,
+  });
+  if (!res.ok) throw await errorFrom(res);
+  if (!res.body) throw new ApiError(res.status, "The server sent no stream");
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    pending += value;
+    const lines = pending.split("\n");
+    pending = lines.pop() ?? "";
+    for (const line of lines) if (line.trim()) options.onEvent(JSON.parse(line) as E);
+  }
+  if (pending.trim()) options.onEvent(JSON.parse(pending) as E);
+}
+
 // Multipart upload — apiRequest always JSON-encodes its body, which can't
 // carry a File. No Content-Type header here on purpose: the browser sets
 // the multipart boundary itself when the body is a FormData.
 export async function apiUpload<T>(path: string, file: File, token?: string | null): Promise<T> {
-  if (process.env.NEXT_PUBLIC_USE_MOCKS === "1") {
-    const { mockRequest } = await import("@/mocks/adapter");
-    return mockRequest<T>("POST", path, { fileName: file.name, size: file.size });
+  if (MOCKS_ENABLED) {
+    const { hasMock, mockRequest } = await import("@/mocks/adapter");
+    if (hasMock("POST", path)) return mockRequest<T>("POST", path, { fileName: file.name, size: file.size });
   }
   const form = new FormData();
   form.append("file", file);

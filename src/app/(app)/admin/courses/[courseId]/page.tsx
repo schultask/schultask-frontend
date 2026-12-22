@@ -53,6 +53,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ProtectedMedia } from "@/components/protected-media";
 import { CourseCover } from "@/components/course-cover";
+import { CourseLearners } from "@/components/admin/course-learners";
+import { CourseRepeat } from "@/components/admin/course-repeat";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -452,12 +454,12 @@ function BuilderContent({ courseId }: { courseId: string }) {
                     type="button"
                     disabled={busy}
                     onClick={() => quickAddContent(type)}
-                    className="flex flex-col items-start gap-2 rounded-lg border border-border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:opacity-50"
+                    className="flex min-w-0 flex-col items-start gap-2 rounded-lg border border-border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:opacity-50"
                   >
                     <span className={cn("flex size-8 items-center justify-center rounded-md", CONTENT_TYPE_TINT[type])}>
                       <Icon className="size-4" />
                     </span>
-                    <span className="text-sm font-medium text-foreground">{CONTENT_TYPE_LABEL[type]}</span>
+                    <span className="max-w-full text-[13px] font-medium break-words text-foreground">{type === "acknowledgement" ? "Acknowledge" : CONTENT_TYPE_LABEL[type]}</span>
                   </button>
                 );
               })}
@@ -496,6 +498,9 @@ function BuilderContent({ courseId }: { courseId: string }) {
               </Button>
             </CardContent>
           </Card>
+
+          <CourseRepeat courseId={courseId} months={course.repeatEveryMonths ?? null} />
+          <CourseLearners courseId={courseId} />
         </aside>
         </div>
       </div>

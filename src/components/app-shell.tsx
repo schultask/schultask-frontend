@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   BookOpen,
@@ -11,7 +11,6 @@ import {
   GraduationCap,
   ChevronLeft,
   ShieldCheck,
-  LogOut,
   BarChart3,
   ListChecks,
   Users,
@@ -20,7 +19,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { coursesLabel, isManagerOrAdmin } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { NavUser } from "@/components/nav-user";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +71,8 @@ export function resolveShellRoute(pathname: string): NavKey | null {
   }
   // Course Studio (/admin/studio, /admin/studio/[id]) is part of the builder.
   if (pathname.startsWith("/admin/studio")) return "builder";
+  // The survey and essay answers of one course (/analytics/[id]/responses) belong to Analytics.
+  if (pathname.startsWith("/analytics/")) return "analytics";
   const item = NAV_ITEMS.find((entry) =>
     entry.prefixMatch ? pathname.startsWith(entry.href) : pathname === entry.href,
   );
@@ -97,8 +98,7 @@ export function AppShell({
   active: NavKey;
   children: React.ReactNode;
 }) {
-  const { user, logout } = useAuth();
-  const router = useRouter();
+  const { user } = useAuth();
   const pathname = usePathname();
   const showAdminNav = isManagerOrAdmin(user);
   const [collapsed, setCollapsed] = useState(false);
@@ -230,32 +230,7 @@ export function AppShell({
           <span className={labelClass}>Daten gehostet in Deutschland</span>
         </div>
 
-        {user && (
-          <div className="flex flex-col gap-3 border-t border-border p-3">
-            <div className={cn("flex items-center justify-center gap-2", !collapsed && "lg:justify-start")}>
-              <Avatar size="sm">
-                <AvatarFallback className="bg-secondary text-[10px] font-medium text-secondary-foreground">
-                  {initials(user.name)}
-                </AvatarFallback>
-              </Avatar>
-              <span className={cn("truncate text-sm text-muted-foreground", labelClass)}>{user.name}</span>
-            </div>
-            <button
-              type="button"
-              className={cn(
-                "flex items-center justify-center gap-2 rounded-md py-1.5 text-sm font-medium text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                !collapsed && "lg:justify-start",
-              )}
-              onClick={async () => {
-                await logout();
-                router.replace("/login");
-              }}
-            >
-              <LogOut className="size-4 shrink-0" strokeWidth={1.75} />
-              <span className={labelClass}>Log out</span>
-            </button>
-          </div>
-        )}
+        <NavUser compact={collapsed} />
       </aside>
 
       <main ref={mainRef} className="flex flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]">{children}</main>

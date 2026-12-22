@@ -4,10 +4,12 @@ import { Reveal } from "./reveal";
 import { d } from "./mockups/mock-ui";
 import { DEMO_HREF } from "./constants";
 import type { Content } from "./content";
+import { Glow } from "./glow";
 
 export function FinalCta({ t }: { t: Content["cta"] }) {
   return (
-    <section id="demo" className="scroll-mt-16 py-12 md:py-24">
+    <section id="demo" className="relative isolate overflow-hidden scroll-mt-16 py-12 md:py-24">
+      <Glow waves={[{ side: "left", at: 45 }, { side: "right", at: 60 }]} />
       <Reveal container>
         <div style={d(0)} className="rv relative mx-auto flex max-w-[1120px] flex-col items-center gap-5 overflow-hidden rounded-[28px] bg-[linear-gradient(160deg,var(--brand-from)_0%,var(--brand-to)_71.429%)] px-6 py-12 text-center md:px-16 md:py-[72px]">
           <div

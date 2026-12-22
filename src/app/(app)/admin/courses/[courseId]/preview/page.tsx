@@ -1,5 +1,8 @@
 "use client";
 
+import { ReadingLesson } from "@/components/learner/player/reading";
+import { PracticeCheckProvider } from "@/components/practice-block";
+import type { QuizAnswerFeedback } from "@/types/proposed";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -236,6 +239,20 @@ function PreviewContent({ courseId }: { courseId: string }) {
           {activeLesson ? (
             <div className="flex flex-col gap-4">
               <h2 className="font-display text-lg font-semibold text-foreground">{activeLesson.title}</h2>
+              <PracticeCheckProvider
+                value={(block, questionId, answer) =>
+                  authFetch<QuizAnswerFeedback>(`/modules/${activeLesson.moduleId}/lessons/${activeLesson.id}/blocks/${block.id}/practice-answer`, { method: "POST", body: { questionId, answer } })
+                }
+              >
+              {/* A lesson without a quiz is shown in the same paged reader the learner gets. */}
+              {!activeLesson.blocks.some((b) => b.type === "quiz") ? (
+                <ReadingLesson
+                  className="h-[68dvh] min-h-96 flex-none"
+                  key={activeLesson.id}
+                  lesson={activeLesson}
+                  mediaSrc={(block) => (block.contentKey ? `/modules/${activeLesson.moduleId}/lessons/${activeLesson.id}/blocks/${block.id}/content` : null)}
+                />
+              ) : (
               <LessonBlocksBody
                 lesson={activeLesson}
                 mediaSrc={(block) =>
@@ -245,6 +262,8 @@ function PreviewContent({ courseId }: { courseId: string }) {
                   <PreviewQuiz block={block} onDone={() => setAnsweredBlockIds((prev) => new Set(prev).add(block.id))} />
                 )}
               />
+              )}
+              </PracticeCheckProvider>
 
               <div>
                 <Button

@@ -7,6 +7,8 @@ import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { SelectField } from "@/components/ui/select-field";
+import { Switch } from "@/components/ui/switch";
 
 // Figma "Export report" dialog (86:2865): pick a report, a period and a format. Names are replaced with IDs by
 // default; the server decides who may switch that off, so the choice is only offered, never assumed.
@@ -23,7 +25,6 @@ const PERIODS: { id: ExportReportRequest["period"]; label: string }[] = [
   { id: "all_time", label: "All time" },
 ];
 
-const field = "h-10 w-full rounded-lg border border-input bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export function ExportDialog({ open, onOpenChange, teamId, courseId }: { open: boolean; onOpenChange: (open: boolean) => void; teamId?: string; courseId?: string }) {
   const { authFetch } = useAuth();
@@ -110,24 +111,15 @@ export function ExportDialog({ open, onOpenChange, teamId, courseId }: { open: b
             <div className="grid grid-cols-2 gap-4">
               <label className="flex flex-col gap-1.5 text-xs font-medium text-foreground">
                 Period
-                <select className={field} value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
-                  {PERIODS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
+                <SelectField value={period} onChange={(v) => setPeriod(v as typeof period)} options={PERIODS.map((p) => ({ value: p.id, label: p.label }))} />
               </label>
               <label className="flex flex-col gap-1.5 text-xs font-medium text-foreground">
                 Format
-                <select className={field} value={format} onChange={(e) => setFormat(e.target.value as typeof format)}>
-                  <option value="csv">CSV</option>
-                  <option value="xlsx">Excel (XLSX)</option>
-                </select>
+                <SelectField value={format} onChange={(v) => setFormat(v as typeof format)} options={[{ value: "csv", label: "CSV" }, { value: "xlsx", label: "Excel (XLSX)" }]} />
               </label>
             </div>
             <label className="flex items-center gap-2.5 rounded-lg bg-secondary px-3 py-2.5 text-xs text-foreground">
-              <input type="checkbox" checked={pseudonymise} onChange={(e) => setPseudonymise(e.target.checked)} className="size-4 accent-primary" />
+              <Switch checked={pseudonymise} onCheckedChange={setPseudonymise} />
               Replace names with IDs (recommended for sharing outside HR)
             </label>
             {state === "error" && (

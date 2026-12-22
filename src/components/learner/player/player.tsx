@@ -1,161 +1,34 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, ListChecks, Loader2, Lock, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, TriangleAlert } from "lucide-react";
-import type { Enrollment } from "@/types/shared";
-import type { LessonMeta, LessonStatus } from "@/types/proposed";
+import { ChevronLeft, ChevronRight, Loader2, Lock, Maximize2, Minimize2, TriangleAlert } from "lucide-react";
+import type { Enrollment, LessonBlock, QuizAnswer } from "@/types/shared";
+import { PracticeCheckProvider } from "@/components/practice-block";
+import type { QuizAnswerFeedback } from "@/types/proposed";
 import { useAuth } from "@/lib/auth-context";
+import { ApiError } from "@/lib/api";
+import { AcknowledgementContext } from "@/components/lesson-content-body";
 import { coursesLabel } from "@/lib/roles";
 import { formatDay } from "@/lib/learner-data";
 import { useLearnerCourse } from "@/lib/use-learner-course";
-import { KIND_LABEL, firstOpenLessonId, flattenLessons, lessonStatuses, sortedBlocks, type FlatLesson } from "@/lib/player-model";
+import { firstOpenLessonId, flattenLessons, lessonStatuses, sortedBlocks, type FlatLesson } from "@/lib/player-model";
 import { LessonBlockBody } from "@/components/lesson-content-body";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LessonHeader, lessonChips, useLessonNote } from "./parts";
 import { ReadingLesson } from "./reading";
+import { cn } from "@/lib/utils";
 import { VideoLesson } from "./video";
 import { QuizLesson } from "./quiz";
-import { cn } from "@/lib/utils";
 
 // Figma "Course player, one shell" (102:635 to 102:1562): one shell for every lesson type. A top bar (back link,
-// course and lesson, progress, due date, full screen), the course content on the left (collapsible to a rail,
-// a sheet below `lg`), the lesson in a stage card, and one bottom bar (Previous, status, Next). Modules unlock in
-// order. The shell hosts the native reading, video and quiz lessons; the SCORM / H5P runtime in the spec has no
+// course and lesson, progress, due date, full screen), the lesson in a stage card, and one bottom bar (Previous,
+// status, Next). There is no course outline, since lessons open one after the other. Lessons unlock in order. The shell hosts the native reading, video and quiz lessons; the SCORM / H5P runtime in the spec has no
 // backend yet and is not built.
 
 const AUTOPLAY_KEY = "schultask:autoplay-next";
-
-function StatusMark({ status, current }: { status: LessonStatus; current: boolean }) {
-  if (status === "completed")
-    return (
-      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-success text-primary-foreground">
-        <Check className="size-3" strokeWidth={3} aria-label="Completed" />
-      </span>
-    );
-  if (status === "locked")
-    return (
-      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-        <Lock className="size-2.5" aria-label="Locked" />
-      </span>
-    );
-  return <span className={cn("block size-5 shrink-0 rounded-full border-2", current ? "border-primary bg-primary" : "border-input bg-card")} aria-label={current ? "Current lesson" : "Not started"} />;
-}
-
-const OUTLINE_KEY = "schultask:player-outline-collapsed";
-
-function Outline({
-  flat,
-  statuses,
-  activeId,
-  onPick,
-  meta,
-  collapsed,
-  onToggle,
-  footer,
-}: {
-  flat: FlatLesson[];
-  statuses: Record<string, LessonStatus>;
-  activeId: string;
-  onPick: (id: string) => void;
-  meta: Record<string, LessonMeta>;
-  collapsed?: boolean;
-  onToggle?: () => void;
-  footer?: React.ReactNode;
-}) {
-  const done = flat.filter((f) => statuses[f.lesson.id] === "completed").length;
-  const pct = flat.length ? (done / flat.length) * 100 : 0;
-
-  if (collapsed) {
-    return (
-      <nav aria-label="Course content" className="flex flex-col items-center gap-3 py-3">
-        <Button variant="outline" size="icon-sm" aria-label="Show course content" onClick={onToggle}>
-          <PanelLeftOpen />
-        </Button>
-        {flat.map((f) => (
-          <button
-            key={f.lesson.id}
-            type="button"
-            disabled={statuses[f.lesson.id] === "locked"}
-            title={f.lesson.title}
-            aria-label={f.lesson.title}
-            aria-current={f.lesson.id === activeId ? "step" : undefined}
-            onClick={() => onPick(f.lesson.id)}
-            className="flex rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed"
-          >
-            <StatusMark status={statuses[f.lesson.id]} current={f.lesson.id === activeId} />
-          </button>
-        ))}
-      </nav>
-    );
-  }
-
-  return (
-    <nav aria-label="Course content" className="flex min-h-full flex-col py-4">
-      <div className="flex flex-col gap-2 px-5">
-        <div className="flex items-center gap-2 max-lg:pr-8">
-          <h2 className="text-base font-bold text-foreground">Course content</h2>
-          <span className="flex-1" />
-          <span className="text-xs font-semibold text-primary">
-            {done} of {flat.length} done
-          </span>
-          {onToggle && (
-            <Button variant="ghost" size="icon-xs" aria-label="Hide course content" onClick={onToggle}>
-              <PanelLeftClose />
-            </Button>
-          )}
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Course progress">
-          <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-      <ul className="mt-1">
-        {flat.map((f, i) => {
-          const m = meta[f.lesson.id];
-          const status = statuses[f.lesson.id];
-          const locked = status === "locked";
-          const active = f.lesson.id === activeId;
-          return (
-            <li key={f.lesson.id}>
-              {(i === 0 || flat[i - 1].moduleIndex !== f.moduleIndex) && (
-                <p className="px-5 pt-3 pb-1.5 text-[10px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-                  Module {f.moduleIndex + 1} · {f.module.title}
-                </p>
-              )}
-              <button
-                type="button"
-                disabled={locked}
-                title={locked ? "Finish the earlier module to unlock this lesson." : undefined}
-                aria-current={active ? "step" : undefined}
-                onClick={() => onPick(f.lesson.id)}
-                className={cn(
-                  "flex min-h-15 w-full items-center gap-3 px-5 py-2 text-left outline-none focus-visible:bg-accent",
-                  active ? "bg-primary-tint" : !locked && "hover:bg-accent",
-                  locked && "cursor-not-allowed text-muted-foreground",
-                )}
-              >
-                <StatusMark status={status} current={active} />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className={cn("text-sm", active ? "font-semibold" : "font-medium", !locked && "text-foreground")}>{f.lesson.title}</span>
-                  {m && (
-                    <span className="text-xs text-muted-foreground">
-                      {KIND_LABEL[m.kind]}
-                      {m.kind === "quiz" && m.quiz ? ` · ${m.quiz.questionCount} questions` : m.durationMinutes > 0 ? ` · ${m.durationMinutes} min` : ""}
-                    </span>
-                  )}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="flex-1" />
-      {footer && <div className="px-4 pt-4">{footer}</div>}
-    </nav>
-  );
-}
 
 function BackLink() {
   const { user } = useAuth();
@@ -213,17 +86,15 @@ function PlayerContent() {
   const { user, authFetch } = useAuth();
   const { view, setView, error, retry } = useLearnerCourse(param);
   const [doneIds, setDoneIds] = useState<Set<string>>(new Set());
+  const [confirmedHere, setConfirmedHere] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [autoplay, setAutoplay] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
   const [focus, setFocus] = useState(false);
-  const mainRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
   const label = coursesLabel(user);
-  const outlineKey = `${OUTLINE_KEY}:${user?.id ?? ""}`;
 
   const flat = useMemo(() => (view ? flattenLessons(view.course.modules) : []), [view]);
   const statuses = useMemo(() => (view ? lessonStatuses(view, doneIds) : {}), [view, doneIds]);
@@ -242,24 +113,23 @@ function PlayerContent() {
     } catch {}
   }, []);
 
-  // The outline choice is remembered per person.
-  useEffect(() => {
-    try {
-      setCollapsed(localStorage.getItem(outlineKey) === "1");
-    } catch {}
-  }, [outlineKey]);
-
   // The first open counts as the start of the course (it flips status off "not_started", so it fires once).
   useEffect(() => {
     if (!view || startedRef.current || view.status !== "not_started") return;
     startedRef.current = true;
-    void authFetch("/events", { method: "POST", body: { verb: "course_started", objectType: "course", objectId: view.course.id } }).catch(() => {});
+    void authFetch("/events", { method: "POST", body: { verb: "course_started", objectId: view.course.id } }).catch(() => {});
   }, [authFetch, view]);
 
   useEffect(() => {
     mainRef.current?.scrollTo(0, 0);
-    setPanelOpen(false);
   }, [activeId]);
+
+  // Tell the server when a lesson is opened. Its minimum time counts from the first open.
+  const viewId = view?.id;
+  useEffect(() => {
+    if (!viewId || !activeId) return;
+    void authFetch(`/enrollments/${viewId}/lessons/${activeId}/open`, { method: "POST" }).catch(() => {});
+  }, [authFetch, viewId, activeId]);
 
   // Page full screen: the browser's own full screen when it allows it, with the shell hiding its lists either
   // way. Escape (or the browser leaving full screen) turns it off again.
@@ -282,15 +152,6 @@ function PlayerContent() {
       if (next) void document.documentElement.requestFullscreen?.().catch(() => {});
       else if (document.fullscreenElement) void document.exitFullscreen();
     } catch {}
-  }
-
-  function toggleOutline() {
-    setCollapsed((v) => {
-      try {
-        localStorage.setItem(outlineKey, v ? "0" : "1");
-      } catch {}
-      return !v;
-    });
   }
 
   if (error || (view && flat.length === 0)) {
@@ -337,18 +198,22 @@ function PlayerContent() {
     setSaving(true);
     setSaveError(null);
     try {
-      const count = doneCount + 1;
-      const progressPct = Math.round((count / flat.length) * 100);
-      await authFetch("/events", { method: "POST", body: { verb: "lesson_completed", objectType: "lesson", objectId: activeId } });
-      const updated = await authFetch<Enrollment>(`/enrollments/${view.id}/progress`, { method: "PATCH", body: { progressPct } });
-      if (progressPct >= 100 && view.status !== "completed") {
-        await authFetch("/events", { method: "POST", body: { verb: "course_completed", objectType: "course", objectId: view.course.id } });
-      }
+      // The server checks the rules, records the completion and works out the progress.
+      const updated = await authFetch<Enrollment>(`/enrollments/${view.id}/lessons/${activeId}/complete`, { method: "POST" });
       setDoneIds((prev) => new Set(prev).add(activeId));
-      setView({ ...view, progressPct: updated?.progressPct ?? progressPct, status: progressPct >= 100 ? "completed" : "in_progress" });
+      setView({ ...view, progressPct: updated.progressPct, status: updated.status });
       return true;
-    } catch {
-      setSaveError("Couldn't save your progress. Try again.");
+    } catch (err) {
+      // A lesson with a minimum time says how long is left (the server counts from when it was opened).
+      const left = err instanceof ApiError && err.details?.code === "minimum_time" ? err.details.retryAfterSeconds : undefined;
+      const unconfirmed = err instanceof ApiError && err.details?.code === "blocks_incomplete";
+      setSaveError(
+        left
+          ? `Take a little more time with this lesson. You can continue in ${left} seconds.`
+          : unconfirmed
+            ? "Confirm the statement in this lesson first."
+            : "Couldn't save your progress. Try again.",
+      );
       return false;
     } finally {
       setSaving(false);
@@ -370,19 +235,27 @@ function PlayerContent() {
     });
   };
 
-  const outlineProps = { flat, statuses, activeId, meta: view.lessonMeta, onPick: go };
+  const acknowledgement = {
+    acknowledged: new Set([...(view.acknowledgedBlockIds ?? []), ...confirmedHere]),
+    confirm: async (blockId: string) => {
+      await authFetch(`/enrollments/${view.id}/lessons/${activeId}/blocks/${blockId}/acknowledge`, { method: "POST" });
+      setConfirmedHere((prev) => new Set(prev).add(blockId));
+      setSaveError(null);
+    },
+  };
 
   const mediaSrc = (blockId: string, hasKey: boolean) => (hasKey ? `/enrollments/${view.id}/lessons/${activeId}/blocks/${blockId}/content` : null);
   const quizBlock = active.lesson.blocks.find((b) => b.type === "quiz");
   const captions = kind === "video" && sortedBlocks(active.lesson).some((b) => b.type === "video" && (b.contentJson as { hasCaptions?: boolean } | null)?.hasCaptions);
-  const header = <LessonHeader crumbs={crumbs} title={active.lesson.title} chips={lessonChips(meta, captions ? ["Captions on"] : [])} />;
+  const header = <LessonHeader crumbs={crumbs} title={active.lesson.title} chips={lessonChips(meta, captions ? ["Captions on"] : [])} compact={kind !== "quiz" && kind !== "video"} />;
   const nextLessonText = next ? "Next lesson" : "Finish course";
   // Next is open once the lesson is done; a quiz must be passed first. Reading and video complete on Next.
   const nextBlocked = kind === "quiz" && !isDone;
   const statusText = saveError ?? (saving ? "Saving…" : isDone ? "Completed and saved" : kind === "quiz" ? "Pass the quiz to continue" : "Not completed yet");
 
+  const paged = kind !== "quiz" && kind !== "video";
   const stage = (
-    <div className="mx-auto flex w-full max-w-276 flex-1 flex-col px-4 py-6 sm:px-8">
+    <div className={cn("mx-auto flex w-full max-w-276 flex-1 flex-col px-4 py-6 sm:px-8", paged && "min-h-0")}>
       {kind === "quiz" && quizBlock ? (
         <QuizLesson
           key={activeId}
@@ -410,7 +283,7 @@ function PlayerContent() {
           onNext={() => goNext(false)}
         />
       ) : (
-        <div className="flex flex-1 flex-col gap-3.5">
+        <div className="flex min-h-0 flex-1 flex-col gap-3.5">
           {kind === "video" ? (
             <VideoLesson
               key={activeId}
@@ -424,7 +297,7 @@ function PlayerContent() {
           ) : (
             <>
               {header}
-              <ReadingLesson key={activeId} lesson={active.lesson} note={note} mediaSrc={(b) => mediaSrc(b.id, !!b.contentKey)} />
+              <ReadingLesson key={activeId} lesson={active.lesson} note={note} resumeKey={`schultask:step:${activeId}`} mediaSrc={(b) => mediaSrc(b.id, !!b.contentKey)} />
             </>
           )}
         </div>
@@ -432,7 +305,12 @@ function PlayerContent() {
     </div>
   );
 
+  const practiceCheck = (block: LessonBlock, questionId: string, answer: QuizAnswer) =>
+    authFetch<QuizAnswerFeedback>(`/enrollments/${view.id}/lessons/${block.lessonId}/blocks/${block.id}/practice-answer`, { method: "POST", body: { questionId, answer } });
+
   return (
+    <PracticeCheckProvider value={practiceCheck}>
+    <AcknowledgementContext.Provider value={acknowledgement}>
     <div className="flex h-dvh flex-col bg-background">
       <header className="flex h-15 shrink-0 items-center gap-3 border-b border-border bg-card px-4 sm:gap-4 sm:px-6">
         <BackLink />
@@ -457,23 +335,21 @@ function PlayerContent() {
         <Button variant="outline" size="icon-sm" className="hidden lg:inline-flex" aria-label={focus ? "Leave full screen" : "Full screen"} aria-pressed={focus} onClick={toggleFocus}>
           {focus ? <Minimize2 /> : <Maximize2 />}
         </Button>
-        <Button variant="outline" size="icon-sm" className="lg:hidden" aria-label="Course content" onClick={() => setPanelOpen(true)}>
-          <ListChecks />
-        </Button>
       </header>
       <div className="h-1 shrink-0 bg-secondary md:hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Course progress">
         <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
       </div>
 
       <div className="flex min-h-0 flex-1">
-        {!focus && (
-          <aside className={cn("hidden shrink-0 overflow-y-auto border-r border-border bg-card transition-[width] duration-200 lg:block", collapsed ? "w-16" : "w-80")}>
-            <Outline {...outlineProps} collapsed={collapsed} onToggle={toggleOutline} />
-          </aside>
-        )}
         <div className="relative flex min-w-0 flex-1 flex-col bg-muted lg:gap-4 lg:p-6">
-          <main ref={mainRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-card lg:rounded-2xl lg:border lg:border-border">
-            {stage}
+          <main className={"flex min-h-0 flex-1 flex-col overflow-hidden bg-card lg:rounded-2xl lg:border lg:border-foreground/15 lg:shadow-sm"}>
+            {paged ? (
+              stage
+            ) : (
+              <ScrollArea viewportRef={mainRef} className="flex-1">
+                {stage}
+              </ScrollArea>
+            )}
           </main>
 
           {focus && (
@@ -537,20 +413,9 @@ function PlayerContent() {
           )}
         </div>
       </div>
-      <Sheet open={panelOpen} onOpenChange={setPanelOpen}>
-        <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-sm lg:hidden">
-          <SheetTitle className="sr-only">Course content</SheetTitle>
-          <Outline
-            {...outlineProps}
-            footer={
-              <Button className="h-12 w-full" onClick={() => setPanelOpen(false)}>
-                Continue lesson {active.index + 1}
-              </Button>
-            }
-          />
-        </SheetContent>
-      </Sheet>
     </div>
+    </AcknowledgementContext.Provider>
+    </PracticeCheckProvider>
   );
 }
 

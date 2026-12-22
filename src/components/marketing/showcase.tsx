@@ -6,6 +6,7 @@ import { d } from "./mockups/mock-ui";
 import type { Content } from "./content";
 import { AdminScreen } from "./mockups/admin-screen";
 import { CourseScreen } from "./mockups/course-screen";
+import { Glow } from "./glow";
 
 const SHOTS = [
   { Mock: AdminScreen, imageFirst: false },
@@ -16,7 +17,8 @@ const SHOTS = [
 // markup (components/marketing/mockups), so they follow the theme and need no screenshots.
 export function Showcase({ t }: { t: Content["showcase"] }) {
   return (
-    <section id="product" className="hidden scroll-mt-24 py-24 md:block">
+    <section id="product" className="relative isolate overflow-hidden hidden scroll-mt-24 py-24 md:block">
+      <Glow waves={[{ side: "right", at: 40 }]} />
       <Container className="flex flex-col gap-24">
         {t.map((row, i) => {
           const shot = SHOTS[i];

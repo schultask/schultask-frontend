@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
 import type { Lesson, LessonBlock, QuizAnswer, QuizQuestion, QuizSubmitResult } from "@/types/shared";
 import type { LessonMeta, QuizAnswerFeedback, QuizSubmitResultDetail } from "@/types/proposed";
 import { useAuth } from "@/lib/auth-context";
+import { ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { LessonHeader, type LessonChip } from "./parts";
+import { QuestionCard } from "./question-card";
+import { isListAnswered, isListQuestion, isUngraded, listOf } from "./question-inputs";
 import { cn } from "@/lib/utils";
 
 // Figma "Knowledge check" (14:113) and "Knowledge check result" (14:269): one question at a time with feedback
@@ -26,49 +28,6 @@ function quizContent(block: LessonBlock): { questions: QuizQuestion[]; passingSc
 
 const asList = (a: QuizAnswer | undefined) => (Array.isArray(a) ? a : a ? [a] : []);
 const isDetail = (r: QuizSubmitResult): r is QuizSubmitResultDetail => "byTopic" in r;
-
-function OptionRow({
-  option,
-  multiple,
-  selected,
-  locked,
-  correct,
-  wrong,
-  onToggle,
-}: {
-  option: QuizQuestion["options"][number];
-  multiple: boolean;
-  selected: boolean;
-  locked: boolean;
-  correct: boolean;
-  wrong: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <label
-      className={cn(
-        "flex items-center gap-3 rounded-[10px] border px-4 py-3.5 text-[15px] text-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
-        locked ? "cursor-default" : "cursor-pointer hover:bg-accent",
-        correct ? "border-2 border-success bg-success-tint font-bold" : wrong ? "border-2 border-destructive bg-destructive-tint font-bold" : selected ? "border-2 border-primary bg-primary-tint font-semibold" : "border-border bg-background font-medium",
-      )}
-    >
-      <input type={multiple ? "checkbox" : "radio"} className="sr-only" checked={selected} disabled={locked} onChange={onToggle} />
-      <span
-        aria-hidden
-        className={cn(
-          "flex size-5 shrink-0 items-center justify-center border-2",
-          multiple ? "rounded-md" : "rounded-full",
-          correct ? "border-success bg-success text-primary-foreground" : wrong ? "border-destructive bg-destructive text-white" : selected ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card",
-        )}
-      >
-        {(selected || correct) && <Check className="size-3" strokeWidth={3} />}
-      </span>
-      <span className="flex-1">{option.text}</span>
-      {correct && <Badge className="h-6 bg-success px-3 text-xs font-semibold text-primary-foreground">Correct</Badge>}
-      {wrong && <Badge className="h-6 bg-destructive px-3 text-xs font-semibold text-white">Not quite</Badge>}
-    </label>
-  );
-}
 
 export function QuizLesson({
   enrollmentId,
@@ -106,6 +65,8 @@ export function QuizLesson({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<QuizSubmitResult | null>(null);
+  // Out of attempts: known from the server on load, or learned when a submit is refused.
+  const [locked, setLocked] = useState(!alreadyPassed && !!info.exhausted);
 
   const base = `/enrollments/${enrollmentId}/lessons/${lesson.id}/blocks/${block.id}`;
   const chips: LessonChip[] = [
@@ -126,7 +87,10 @@ export function QuizLesson({
     setAttempt((a) => a + 1);
   }
 
-  async function submit(final: Record<string, QuizAnswer>) {
+  async function submit(given: Record<string, QuizAnswer>) {
+    // A question left as shown (an ordering the learner did not move) still counts as an answer.
+    const final = { ...given };
+    for (const q of questions) if (isListQuestion(q) && !(q.id in final)) final[q.id] = listOf(q, undefined);
     setBusy(true);
     setError(null);
     try {
@@ -134,8 +98,9 @@ export function QuizLesson({
       setResult(r);
       setPhase("result");
       if (r.passed) await onPassed();
-    } catch {
-      setError("Couldn't submit your answers. Try again.");
+    } catch (err) {
+      if (err instanceof ApiError && err.details.code === "attempts_exhausted") setLocked(true);
+      else setError("Couldn't submit your answers. Try again.");
     } finally {
       setBusy(false);
     }
@@ -160,6 +125,20 @@ export function QuizLesson({
       </div>
     </div>
   );
+
+  // ── out of attempts ──
+  if (locked && phase === "answering") {
+    return (
+      <div className="flex flex-1 flex-col gap-3.5">
+        <LessonHeader crumbs={crumbs} title={lesson.title} chips={chips} />
+        <div role="status" className="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6">
+          <Badge className="h-6 bg-warning px-3 text-xs font-semibold text-white">No attempts left</Badge>
+          <p className="text-xl font-extrabold text-foreground">You have used all attempts for this quiz.</p>
+          <p className="text-sm text-muted-foreground">Ask your manager for more attempts. When they have added them, reload this page and try again.</p>
+        </div>
+      </div>
+    );
+  }
 
   // ── already passed earlier this course (the score itself is not kept) ──
   if (phase === "done") {
@@ -199,9 +178,14 @@ export function QuizLesson({
           <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
             <Badge className={cn("h-6 px-3 text-xs font-semibold", passed ? "bg-success text-primary-foreground" : "bg-warning text-white")}>{passed ? "Passed" : "Not passed"}</Badge>
             <h2 className="text-[22px] leading-snug font-extrabold text-foreground">
-              {passed ? (attemptNo === 1 ? "Well done, you passed on your first attempt." : "Well done, you passed.") : "Not this time. Review and try again."}
+              {result.totalCount === 0 ? "Thank you. Your answers were sent." : passed ? (attemptNo === 1 ? "Well done, you passed on your first attempt." : "Well done, you passed.") : "Not this time. Review and try again."}
             </h2>
-            <p className="text-sm leading-normal text-muted-foreground">
+            {detail?.outcome && (
+              <p className="text-base font-bold text-foreground">
+                Your result: <span className="text-primary">{detail.outcome}</span>
+              </p>
+            )}
+            <p className={cn("text-sm leading-normal text-muted-foreground", result.totalCount === 0 && "hidden")}>
               You answered {result.correctCount} of {result.totalCount} questions correctly.
               {(detail?.passMarkPct ?? info.passMarkPct) > 0 && ` The pass mark is ${detail?.passMarkPct ?? info.passMarkPct}%.`}{" "}
               {passed ? "You can review your answers or continue with the next lesson." : attemptsLeft ? "Look at the questions below, then retake the quiz." : "You have used all attempts. Ask your manager for another."}
@@ -278,27 +262,31 @@ export function QuizLesson({
 
   // ── answering ──
   const question = questions[step];
-  const multiple = question.type === "multiple";
   const selected = asList(answers[question.id]);
   const fb = feedback[question.id];
   const checked = question.id in feedback;
   const last = step === questions.length - 1;
-  const answered = selected.length > 0;
-
-  function toggle(optionId: string) {
-    if (checked) return;
-    setAnswers((prev) => ({
-      ...prev,
-      [question.id]: multiple ? (selected.includes(optionId) ? selected.filter((id) => id !== optionId) : [...selected, optionId]) : optionId,
-    }));
-  }
+  const typed = question.type === "text" || question.type === "numeric";
+  const typedAnswer = typeof answers[question.id] === "string" ? (answers[question.id] as string) : "";
+  const listed = isListQuestion(question);
+  const ungraded = isUngraded(question);
+  const essay = question.type === "essay";
+  const hotspot = question.type === "hotspot";
+  const answered = listed ? isListAnswered(question, answers[question.id]) : typed || essay || hotspot ? typedAnswer.trim() !== "" : selected.length > 0;
 
   async function primary() {
+    // Questions without a right answer have nothing to check, so they go straight on.
+    if (ungraded) {
+      if (last) await submit(answers);
+      else setStep(step + 1);
+      return;
+    }
     if (!checked) {
       setBusy(true);
       let given: QuizAnswerFeedback | null = null;
       try {
-        given = await authFetch<QuizAnswerFeedback>(`${base}/quiz-answer`, { method: "POST", body: { questionId: question.id, answer: answers[question.id] } });
+        const answer = listed ? listOf(question, answers[question.id]) : answers[question.id];
+        given = await authFetch<QuizAnswerFeedback>(`${base}/quiz-answer`, { method: "POST", body: { questionId: question.id, answer } });
       } catch {
         // No per-question feedback available: carry on to the next question.
       }
@@ -323,39 +311,22 @@ export function QuizLesson({
           return <span key={q.id} className={cn("h-1.5 w-12 rounded-sm", f ? (f.correct ? "bg-success" : "bg-destructive") : i === step ? "bg-primary" : q.id in feedback || answers[q.id] ? "bg-primary/40" : "bg-muted")} />;
         })}
       </div>
-      <section className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card px-5 py-5 sm:px-6">
-        <h2 className="text-xl leading-snug font-extrabold text-foreground">{question.prompt}</h2>
-        <p className="text-xs font-medium text-muted-foreground">{multiple ? "Select all that apply." : "Select one answer."}</p>
-        {question.options.map((option) => {
-          const isSel = selected.includes(option.id);
-          const isCorrect = !!fb && fb.correctOptionIds.includes(option.id);
-          return (
-            <OptionRow
-              key={option.id}
-              option={option}
-              multiple={multiple}
-              selected={isSel}
-              locked={checked}
-              correct={isCorrect}
-              wrong={!!fb && isSel && !isCorrect}
-              onToggle={() => toggle(option.id)}
-            />
-          );
-        })}
-      </section>
-      {fb && (
-        <div role="status" className={cn("flex flex-col gap-1 rounded-xl px-4.5 py-3.5", fb.correct ? "bg-success-tint text-success" : "bg-destructive-tint text-destructive")}>
-          <p className="text-sm font-extrabold">{fb.correct ? "Correct." : "Not quite."}</p>
-          {fb.explanation && <p className="text-[13px] leading-normal font-medium">{fb.explanation}</p>}
-        </div>
-      )}
+      <QuestionCard
+        question={question}
+        value={answers[question.id]}
+        onChange={(next) => setAnswers((prev) => ({ ...prev, [question.id]: next }))}
+        feedback={fb}
+        checked={checked}
+        hotspotSrc={`/enrollments/${enrollmentId}/lessons/${lesson.id}/blocks/${question.imageBlockId}/content`}
+        onEnter={() => answered && !busy && void primary()}
+      />
       {error && <p className="text-sm text-destructive">{error}</p>}
       {actions(
         <Button variant="outline" className="h-10" disabled={step === 0 || busy} onClick={() => setStep(step - 1)}>
           ‹ Previous question
         </Button>,
         <Button className="h-10" disabled={!answered || busy} onClick={primary}>
-          {!checked ? "Check answer" : last ? "Submit answers" : "Next question ›"}
+          {!checked && !ungraded ? "Check answer" : last ? "Submit answers" : "Next question ›"}
         </Button>,
       )}
     </div>

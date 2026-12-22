@@ -12,6 +12,7 @@ import { StateButton } from "@/components/ui/state-button";
 import { cn } from "@/lib/utils";
 import { timeAgo } from "./parts";
 import { StudioHeader, outlineBtn } from "./studio-parts";
+import { SelectField, type SelectOption } from "@/components/ui/select-field";
 
 // Figma "Studio · 1 Describe the course" (62:1600). One prompt box, four options, up to five attached files; below
 // it templates (they fill the prompt, since the frames name no template route) and the drafts in progress.
@@ -30,14 +31,12 @@ const TEMPLATE_TONES = [
   { tile: "bg-success-tint text-success", icon: BookOpen },
 ];
 
-function Pill({ label, value, onChange, children }: { label: string; value: string | number; onChange: (v: string) => void; children: React.ReactNode }) {
+function Pill({ label, value, onChange, options }: { label: string; value: string | number; onChange: (v: string) => void; options: readonly SelectOption[] }) {
   return (
-    <label className="flex items-center gap-1.5 rounded-lg bg-secondary px-3 py-1.75 text-xs has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+    <div className="flex items-center gap-1.5 rounded-lg bg-secondary px-3 py-1.75 text-xs">
       <span className="text-muted-foreground">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="bg-transparent font-medium text-foreground outline-none">
-        {children}
-      </select>
-    </label>
+      <SelectField look="inline" aria-label={label} className="text-xs" value={value} onChange={onChange} options={options} />
+    </div>
   );
 }
 
@@ -78,6 +77,7 @@ export function StudioHomeScreen() {
   const [moduleCount, setModuleCount] = useState(4);
   const [language, setLanguage] = useState<Language>("en");
   const [tone, setTone] = useState<StudioTone>("friendly");
+  const [reviewOutline, setReviewOutline] = useState(true);
   const [files, setFiles] = useState<Attached[]>([]);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -111,7 +111,7 @@ export function StudioHomeScreen() {
   const pending = files.some((f) => !f.id && !f.error);
   const start = useFeedbackAction(async () => {
     setError(null);
-    const body: AiDraftRequest = { brief: brief.trim(), audience, moduleCount, language, tone, attachmentIds: files.flatMap((f) => (f.id ? [f.id] : [])) };
+    const body: AiDraftRequest = { brief: brief.trim(), audience, moduleCount, language, tone, reviewOutline, attachmentIds: files.flatMap((f) => (f.id ? [f.id] : [])) };
     try {
       const res = await authFetch<AiDraftStart>("/courses/ai-draft", { method: "POST", body });
       router.push(`/admin/studio/${res.courseId}?job=${res.jobId}`);
@@ -150,29 +150,10 @@ export function StudioHomeScreen() {
         <div className="relative flex w-full max-w-195 flex-col gap-4 rounded-2xl bg-card p-5 text-foreground">
           <textarea ref={briefRef} value={brief} onChange={(e) => setBrief(e.target.value)} rows={2} aria-label="Describe the course" placeholder="e.g. Practical AI use at work: writing good prompts, protecting customer data and checking AI output." className="min-h-12 w-full resize-none bg-transparent text-[15px] leading-6 outline-none placeholder:text-muted-foreground" />
           <div className="flex flex-wrap gap-2">
-            <Pill label="Audience" value={audience} onChange={setAudience}>
-              {AUDIENCES.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </Pill>
-            <Pill label="Length" value={moduleCount} onChange={(v) => setModuleCount(Number(v))}>
-              {[2, 3, 4, 5, 6].map((n) => (
-                <option key={n} value={n}>
-                  {n} modules
-                </option>
-              ))}
-            </Pill>
-            <Pill label="Language" value={language} onChange={(v) => setLanguage(v as Language)}>
-              <option value="en">English</option>
-              <option value="de">German</option>
-            </Pill>
-            <Pill label="Tone" value={tone} onChange={(v) => setTone(v as StudioTone)}>
-              {TONES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </Pill>
+            <Pill label="Audience" value={audience} onChange={setAudience} options={AUDIENCES.map((a) => ({ value: a, label: a }))} />
+            <Pill label="Length" value={moduleCount} onChange={(v) => setModuleCount(Number(v))} options={[2, 3, 4, 5, 6].map((n) => ({ value: n, label: `${n} modules` }))} />
+            <Pill label="Language" value={language} onChange={(v) => setLanguage(v as Language)} options={[{ value: "en", label: "English" }, { value: "de", label: "German" }]} />
+            <Pill label="Tone" value={tone} onChange={(v) => setTone(v as StudioTone)} options={TONES.map((t) => ({ value: t.id, label: t.label }))} />
           </div>
           {files.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label="Attached files">
@@ -195,6 +176,10 @@ export function StudioHomeScreen() {
             </button>
             <span className="text-xs text-muted-foreground">PDF, DOCX or text · up to {MAX_FILES} files</span>
             <span className="flex-1" />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={reviewOutline} onChange={(e) => setReviewOutline(e.target.checked)} className="size-4 accent-primary" />
+              Let me check the outline first
+            </label>
             <StateButton state={start.state} className="w-42" disabled={!brief.trim() || pending} labels={{ idle: "Generate course", loading: "Starting…", success: "Started" }} onClick={() => void start.run()} />
           </div>
           {error && (

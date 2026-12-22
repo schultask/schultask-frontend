@@ -8,6 +8,7 @@ import { useFeedbackAction } from "@/lib/use-feedback-action";
 import { StateButton } from "@/components/ui/state-button";
 import { Button } from "@/components/ui/button";
 import { Field, SettingsBody, SettingRow, SettingsCard, Switch, fieldCls, useSettingsDoc, useSettingsRole } from "./settings-parts";
+import { SelectField } from "@/components/ui/select-field";
 
 // Figma "Admin · Company settings" (86:1714). The frame shows the pass mark as a switch; a percentage cannot be
 // on or off, so it is a small select here. Logo upload: PNG or SVG up to 1 MB, checked here and again by the server.
@@ -69,17 +70,10 @@ function Form({ initial, canEdit }: { initial: CompanySettings; canEdit: boolean
             <input className={fieldCls} value={f.name} disabled={!canEdit} onChange={(e) => set("name", e.target.value)} />
           </Field>
           <Field label="Default language">
-            <select className={fieldCls} value={f.defaultLanguage} disabled={!canEdit} onChange={(e) => set("defaultLanguage", e.target.value as Language)}>
-              <option value="de">Deutsch</option>
-              <option value="en">English</option>
-            </select>
+            <SelectField value={f.defaultLanguage} disabled={!canEdit} onChange={(v) => set("defaultLanguage", v as Language)} options={[{ value: "de", label: "Deutsch" }, { value: "en", label: "English" }]} />
           </Field>
           <Field label="Time zone">
-            <select className={fieldCls} value={f.timeZone} disabled={!canEdit} onChange={(e) => set("timeZone", e.target.value)}>
-              {zones.map((z) => (
-                <option key={z}>{z}</option>
-              ))}
-            </select>
+            <SelectField value={f.timeZone} disabled={!canEdit} onChange={(v) => set("timeZone", v)} options={zones.map((z) => ({ value: z, label: z }))} />
           </Field>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
@@ -104,13 +98,7 @@ function Form({ initial, canEdit }: { initial: CompanySettings; canEdit: boolean
             <Switch label="Reminders on by default" checked={f.defaults.remindersOn} disabled={!canEdit} onChange={(v) => set("defaults", { ...f.defaults, remindersOn: v })} />
           </SettingRow>
           <SettingRow title="Pass mark for quizzes" text="Admins can change it per course.">
-            <select aria-label="Pass mark for quizzes" className="h-9 rounded-lg border border-border bg-background px-3 text-[13px] text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-70" value={f.defaults.quizPassMarkPct} disabled={!canEdit} onChange={(e) => set("defaults", { ...f.defaults, quizPassMarkPct: Number(e.target.value) })}>
-              {[60, 70, 80, 90, 100].map((n) => (
-                <option key={n} value={n}>
-                  {n}%
-                </option>
-              ))}
-            </select>
+            <SelectField aria-label="Pass mark for quizzes" className="h-9 w-24" value={f.defaults.quizPassMarkPct} disabled={!canEdit} onChange={(v) => set("defaults", { ...f.defaults, quizPassMarkPct: Number(v) })} options={[60, 70, 80, 90, 100].map((n) => ({ value: n, label: `${n}%` }))} />
           </SettingRow>
         </div>
         <p className="text-xs text-muted-foreground">Defaults are saved with “Save changes” above.</p>

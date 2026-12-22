@@ -3,23 +3,34 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowUp, Check, Copy, Paperclip, Sparkles } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Copy, Globe, Paperclip, Sparkles } from "lucide-react";
+import type { ChatEvent, ChatStep, ChatToolId } from "@/lib/chat-tools";
+import { ChatToolCall } from "@/components/admin/chat-tool-call";
+import { ChatToolsMenu } from "@/components/admin/chat-tools-menu";
 import type { Course } from "@/types/shared";
 import { useAuth } from "@/lib/auth-context";
 import { isManagerOrAdmin } from "@/lib/roles";
 import { useAiOutlineJob } from "@/lib/use-ai-outline-job";
-import { cn } from "@/lib/utils";
 import { RequireAuth } from "@/components/require-auth";
 import { BuilderHeaderBar } from "@/components/builder-header-bar";
 import { BuilderBreadcrumb } from "@/components/builder-breadcrumb";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
+import { Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader } from "@/components/ui/message";
+import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from "@/components/ui/message-scroller";
 
 type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  // Web pages the answer used. Only addresses the server really found, never ones the AI wrote.
+  sources?: { title: string; url: string }[];
+  // The tool calls the AI made for this answer, oldest first.
+  steps?: ChatStep[];
+  // True while the reply is still arriving.
+  streaming?: boolean;
   // Real send/receive time, set only when a message is actually sent or
   // replied to — the static opening line below has none, since it never
   // "arrived" at any particular moment.
@@ -30,7 +41,7 @@ const OPENING_MESSAGE: ChatMessage = {
   id: "opening",
   role: "assistant",
   content:
-    "Tell me about the course you want to build — who it's for, what it should cover, and anything " +
+    "Tell me about the course you want to build: who it's for, what it should cover, and anything " +
     "you already have written up. You can attach a text file too. When I have enough, I'll say so and " +
     "you can generate the course.",
 };
@@ -39,45 +50,48 @@ function formatTime(date: Date): string {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-function ChatAvatar({ role, userName }: { role: ChatMessage["role"]; userName: string }) {
-  if (role === "assistant") {
-    return (
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Sparkles className="size-5" strokeWidth={1.75} />
-      </div>
-    );
-  }
-  return (
-    <Avatar size="lg" className="size-10 shrink-0">
-      <AvatarFallback className="bg-secondary font-medium text-secondary-foreground">
-        {userName
-          .trim()
-          .split(/\s+/)
-          .map((p) => p[0])
-          .slice(0, 2)
-          .join("")
-          .toUpperCase() || "?"}
-      </AvatarFallback>
-    </Avatar>
-  );
-}
-
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="xs"
       aria-label="Copy message"
+      className="text-muted-foreground"
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
     >
-      {copied ? <Check className="size-3.5" strokeWidth={2} /> : <Copy className="size-3.5" strokeWidth={1.75} />}
+      {copied ? <Check /> : <Copy />}
       {copied ? "Copied" : "Copy"}
-    </button>
+    </Button>
+  );
+}
+
+// The pages a web-search answer used, folded away until asked for.
+function Sources({ sources }: { sources: NonNullable<ChatMessage["sources"]> }) {
+  return (
+    <Collapsible className="px-3 text-xs text-muted-foreground">
+      <CollapsibleTrigger className="group/sources flex items-center gap-1 font-medium outline-none hover:text-foreground focus-visible:underline">
+        <Globe className="size-3" aria-hidden />
+        Used {sources.length} {sources.length === 1 ? "source" : "sources"}
+        <ChevronDown className="size-3 transition-transform group-data-[state=open]/sources:rotate-180" aria-hidden />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <ul className="mt-1.5 flex flex-col gap-1" aria-label="Sources">
+          {sources.map((source) => (
+            <li key={source.url} className="truncate">
+              <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                {source.title || source.url}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -97,7 +111,7 @@ function CopyButton({ text }: { text: string }) {
 // them. Copy is the one message action that's real here, so it's the one
 // kept.
 function AiAuthorContent({ courseId }: { courseId: string }) {
-  const { authFetch, user } = useAuth();
+  const { authFetch, authStream } = useAuth();
   const router = useRouter();
   const outlineJob = useAiOutlineJob();
 
@@ -106,16 +120,19 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [availableTools, setAvailableTools] = useState<ChatToolId[]>([]);
+  const [enabledTools, setEnabledTools] = useState<ReadonlySet<ChatToolId>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     authFetch<Course>(`/courses/${courseId}`).then(setCourse).catch(() => {});
   }, [authFetch, courseId]);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [messages]);
+    authFetch<{ tools: ChatToolId[] }>("/ai/capabilities")
+      .then((c) => setAvailableTools(c.tools))
+      .catch(() => {});
+  }, [authFetch]);
 
   async function sendMessage(content: string) {
     if (!content.trim() || sending) return;
@@ -126,23 +143,33 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
       timestamp: formatTime(new Date()),
     };
     const next = [...messages, userMessage];
-    setMessages(next);
+    const replyId = crypto.randomUUID();
+    const patchReply = (patch: (m: ChatMessage) => ChatMessage) => setMessages((all) => all.map((m) => (m.id === replyId ? patch(m) : m)));
+    setMessages([...next, { id: replyId, role: "assistant", content: "", steps: [], streaming: true }]);
     setInput("");
     setSending(true);
     setChatError(null);
+    let failed: string | null = null;
     try {
-      const { reply } = await authFetch<{ reply: string }>("/ai/chat", {
-        method: "POST",
-        body: { messages: next.map(({ role, content }) => ({ role, content })) },
+      await authStream<ChatEvent>("/ai/chat", {
+        body: { messages: next.map(({ role, content }) => ({ role, content })), tools: availableTools.filter((id) => enabledTools.has(id)) },
+        onEvent: (event) => {
+          // A step ends the text so far: the AI went to a tool, and the answer comes after it.
+          if (event.type === "step") patchReply((m) => ({ ...m, content: "", steps: [...(m.steps ?? []), event.step] }));
+          else if (event.type === "delta") patchReply((m) => ({ ...m, content: m.content + event.text }));
+          else if (event.type === "done") patchReply((m) => ({ ...m, content: event.reply, sources: event.sources, streaming: false, timestamp: formatTime(new Date()) }));
+          else failed = event.message;
+        },
       });
-      setMessages([
-        ...next,
-        { id: crypto.randomUUID(), role: "assistant", content: reply, timestamp: formatTime(new Date()) },
-      ]);
     } catch {
-      setChatError("Couldn't reach the AI. Try again.");
+      failed = "Couldn't reach the AI. Try again.";
     } finally {
       setSending(false);
+    }
+    if (failed) {
+      setChatError(failed);
+      // Keep what arrived, drop an empty reply.
+      setMessages((all) => all.flatMap((m) => (m.id !== replyId ? [m] : m.content || m.steps?.length ? [{ ...m, streaming: false }] : [])));
     }
   }
 
@@ -163,60 +190,71 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
   }
 
   return (
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
         <BuilderHeaderBar>
           <BuilderBreadcrumb trail={[{ label: course?.title ?? "…", href: `/admin/courses/${courseId}` }, { label: "AI Authoring" }]} />
         </BuilderHeaderBar>
 
-        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col overflow-hidden px-6 py-6">
-          <div ref={scrollRef} className="flex-1 space-y-6 overflow-y-auto pb-4">
-            {messages.map((message) => {
-              const isUser = message.role === "user";
-              return (
-                <div
-                  key={message.id}
-                  className={cn("group/message flex items-start gap-3", isUser && "flex-row-reverse")}
-                >
-                  <ChatAvatar role={message.role} userName={user?.name ?? "You"} />
-                  <div className={cn("flex min-w-0 flex-1 flex-col gap-1", isUser && "items-end")}>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-foreground">{isUser ? "You" : "Schultask AI"}</span>
-                      {message.timestamp && (
-                        <span className="text-xs text-muted-foreground">{message.timestamp}</span>
-                      )}
-                    </div>
-                    <div
-                      className={cn(
-                        "w-fit max-w-full rounded-3xl px-4 py-3",
-                        isUser ? "bg-primary text-primary-foreground" : "bg-muted",
-                      )}
-                    >
-                      <p className={cn("text-sm whitespace-pre-wrap", !isUser && "text-foreground/90")}>
-                        {message.content}
-                      </p>
-                    </div>
-                    {message.role === "assistant" && message.id !== "opening" && (
-                      <div className="opacity-0 transition-opacity group-hover/message:opacity-100">
-                        <CopyButton text={message.content} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            {sending && (
-              <div className="flex items-start gap-3">
-                <ChatAvatar role="assistant" userName={user?.name ?? "You"} />
-                <p className="pt-2 text-xs text-muted-foreground">Thinking…</p>
-              </div>
-            )}
-          </div>
+        <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden px-6 py-6">
+          <MessageScrollerProvider autoScroll>
+            <MessageScroller className="min-h-0 flex-1">
+              <MessageScrollerViewport>
+                <MessageScrollerContent className="pb-4">
+                  {messages.map((message) => {
+                    const isUser = message.role === "user";
+                    return (
+                      <MessageScrollerItem key={message.id} messageId={message.id} scrollAnchor={isUser}>
+                        <Message align={isUser ? "end" : "start"}>
+                          {!isUser && (
+                            <MessageAvatar className="size-8 self-start bg-primary/10 text-primary group-has-data-[slot=message-footer]/message:translate-y-0">
+                              <Sparkles className="size-4" strokeWidth={1.75} />
+                            </MessageAvatar>
+                          )}
+                          <MessageContent>
+                            <MessageHeader className="gap-2 group-data-[align=end]/message:justify-end">
+                              <span className="text-sm font-semibold text-foreground">{isUser ? "You" : "Schultask AI"}</span>
+                              {message.timestamp && <span>{message.timestamp}</span>}
+                            </MessageHeader>
+                            {message.steps?.map((step, i) => <ChatToolCall key={i} step={step} />)}
+                            {message.content ? (
+                              <Bubble align={isUser ? "end" : "start"} variant={isUser ? "default" : "muted"}>
+                                <BubbleContent className="rounded-2xl text-sm whitespace-pre-wrap">{message.content}</BubbleContent>
+                              </Bubble>
+                            ) : (
+                              message.streaming && (
+                                <p className="px-3 text-xs text-muted-foreground" role="status">
+                                  {message.steps?.length ? "Writing the answer…" : "Thinking…"}
+                                </p>
+                              )
+                            )}
+                            {message.sources && message.sources.length > 0 && <Sources sources={message.sources} />}
+                            {!isUser && message.id !== "opening" && !message.streaming && message.content && (
+                              <MessageFooter className="opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100">
+                                <CopyButton text={message.content} />
+                              </MessageFooter>
+                            )}
+                          </MessageContent>
+                        </Message>
+                      </MessageScrollerItem>
+                    );
+                  })}
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <MessageScrollerButton className="left-1/2 right-auto size-8 rounded-full border border-border bg-card shadow-sm" />
+            </MessageScroller>
+          </MessageScrollerProvider>
 
           {chatError && <p className="mb-2 text-sm text-destructive">{chatError}</p>}
           {outlineJob.error && <p className="mb-2 text-sm text-destructive">{outlineJob.error}</p>}
 
           <div className="flex flex-col items-center gap-2 pt-4">
-            <div className="flex w-full items-end gap-2 rounded-3xl border border-border bg-card p-2 shadow-sm">
+            <form
+              className="w-full"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void sendMessage(input);
+              }}
+            >
               <input
                 ref={fileInputRef}
                 type="file"
@@ -228,44 +266,60 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
                   e.target.value = "";
                 }}
               />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="shrink-0 rounded-full"
-                disabled={sending}
-                aria-label="Attach a text file"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Paperclip />
-              </Button>
-              <Textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void sendMessage(input);
-                  }
-                }}
-                disabled={sending}
-                rows={1}
-                placeholder="Describe your course, or answer the question above…"
-                className="max-h-40 min-h-9 flex-1 resize-none border-none py-1.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
-              />
-              <Button
-                type="button"
-                size="icon"
-                className="shrink-0 rounded-full"
-                disabled={sending || !input.trim()}
-                onClick={() => sendMessage(input)}
-                aria-label="Send message"
-              >
-                <ArrowUp />
-              </Button>
-            </div>
+              <InputGroup className="rounded-2xl bg-card">
+                <InputGroupTextarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      e.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  disabled={sending}
+                  rows={1}
+                  aria-label="Message"
+                  placeholder="Describe your course, or answer the question above…"
+                  className="max-h-40 min-h-12 px-4 py-3"
+                />
+                <InputGroupAddon align="block-end">
+                  <InputGroupButton
+                    variant="outline"
+                    size="icon-sm"
+                    className="rounded-full"
+                    disabled={sending}
+                    aria-label="Attach a text file"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Paperclip />
+                  </InputGroupButton>
+                  <ChatToolsMenu
+                    available={availableTools}
+                    enabled={enabledTools}
+                    disabled={sending}
+                    onToggle={(id) =>
+                      setEnabledTools((current) => {
+                        const next = new Set(current);
+                        if (!next.delete(id)) next.add(id);
+                        return next;
+                      })
+                    }
+                  />
+                  <InputGroupButton
+                    type="submit"
+                    variant="default"
+                    size="icon-sm"
+                    className="ml-auto rounded-full"
+                    disabled={sending || !input.trim()}
+                    aria-label="Send message"
+                  >
+                    <ArrowUp />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+            </form>
             <p className="text-center text-xs text-muted-foreground">
-              Attachments are read as plain text (.txt/.md). AI can make mistakes — review before publishing.
+              Attachments are read as plain text (.txt/.md). AI can make mistakes. Review before publishing.
             </p>
 
             <Button disabled={!canGenerate} onClick={handleGenerate} className="mt-1 self-end rounded-full">

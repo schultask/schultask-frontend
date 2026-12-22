@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { StateButton } from "@/components/ui/state-button";
 import { cn } from "@/lib/utils";
 import { dayLabel } from "./parts";
+import { Switch } from "@/components/ui/switch";
 
 // Figma "Studio · Publish confirmation" (83:1379). The dialog asks the server for the checks, so a blocker
 // (for example a quiz question with no correct answer) disables Publish and links to the exact lesson. The frame
@@ -123,7 +124,7 @@ function Body({ courseId, title, onClose, onPublished, onOpenLesson }: { courseI
       </div>
 
       <label className="flex items-center gap-2.5 rounded-[10px] bg-muted p-3.5">
-        <input type="checkbox" className="size-4 accent-primary" checked={assign} onChange={(e) => setAssign(e.target.checked)} />
+        <Switch checked={assign} onCheckedChange={setAssign} />
         <span className="flex flex-col gap-0.5">
           <span className="text-[13px] font-semibold text-foreground">Assign right after publishing</span>
           <span className="text-[11px] text-muted-foreground">{assign ? `${due ? `Due ${dayLabel(due)} · ` : ""}${reach} people get an email` : "Nobody gets an email until you assign it."}</span>

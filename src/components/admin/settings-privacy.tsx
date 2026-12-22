@@ -7,9 +7,11 @@ import { useAuth } from "@/lib/auth-context";
 import { useFeedbackAction } from "@/lib/use-feedback-action";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StateButton } from "@/components/ui/state-button";
+import { GuardrailsCard } from "./settings-guardrails";
 import { cn } from "@/lib/utils";
 import { dayLabel } from "./parts";
-import { LoadState, SettingsBody, SettingRow, SettingsCard, Switch, fieldCls, useSettingsDoc, useSettingsRole } from "./settings-parts";
+import { LoadState, SettingsBody, SettingRow, SettingsCard, Switch, useSettingsDoc, useSettingsRole } from "./settings-parts";
+import { SelectField } from "@/components/ui/select-field";
 
 // Figma "Admin · Settings · Data & privacy" (39:1319). The frame has its own left nav and page header; the
 // other two settings screens use tabs, so this one uses the same tabs and keeps the save area as a row on top.
@@ -62,7 +64,14 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
   const dirty = JSON.stringify(f) !== JSON.stringify(saved);
   const save = useFeedbackAction(
     useCallback(async () => {
-      const body = { retentionMonths: f.retentionMonths, ai: f.ai, leaderboard: f.leaderboard };
+      const { draftingEnabled, uploadedDocumentsAllowed, webSearchEnabled, guardrails } = f.ai;
+      const clean = (lines: string[]) => lines.map((l) => l.trim()).filter(Boolean);
+      const body = {
+        retentionMonths: f.retentionMonths,
+        ai: { draftingEnabled, uploadedDocumentsAllowed, webSearchEnabled, guardrails: { ...guardrails, blockedTerms: clean(guardrails.blockedTerms), blockedDomains: clean(guardrails.blockedDomains) } },
+        imageSearch: { enabled: f.imageSearch.enabled },
+        leaderboard: f.leaderboard,
+      };
       await authFetch("/company/privacy", { method: "PATCH", body });
       setSaved(f);
     }, [authFetch, f]),
@@ -107,13 +116,7 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
       </SettingsCard>
 
       <SettingsCard title="Data retention" subtitle="How long learner results are kept before they are anonymised.">
-        <select aria-label="Data retention" className={fieldCls} value={f.retentionMonths} disabled={!canEdit} onChange={(e) => setF({ ...f, retentionMonths: Number(e.target.value) })}>
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {m} months
-            </option>
-          ))}
-        </select>
+        <SelectField aria-label="Data retention" value={f.retentionMonths} disabled={!canEdit} onChange={(v) => setF({ ...f, retentionMonths: Number(v) })} options={months.map((m) => ({ value: m, label: `${m} months` }))} />
       </SettingsCard>
 
       <SettingsCard title="AI use" subtitle="Control what AI may do with your content.">
@@ -124,11 +127,33 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
           <SettingRow title="Allow uploaded documents as source" text="Uploaded files are used once and not stored by the AI service.">
             <Switch label="Allow uploaded documents as source" checked={f.ai.uploadedDocumentsAllowed} disabled={!canEdit} onChange={(v) => setF({ ...f, ai: { ...f.ai, uploadedDocumentsAllowed: v } })} />
           </SettingRow>
+          <SettingRow
+            title="Allow web search in AI chat"
+            text={
+              f.ai.webSearchAvailable
+                ? "The AI chat can search the web when the author asks it to. Only short search words leave our servers. No names or documents are sent."
+                : "Not set up on this server."
+            }
+          >
+            <Switch label="Allow web search in AI chat" checked={f.ai.webSearchEnabled} disabled={!canEdit || !f.ai.webSearchAvailable} onChange={(v) => setF({ ...f, ai: { ...f.ai, webSearchEnabled: v } })} />
+          </SettingRow>
+          <SettingRow
+            title="Allow picture search in the editor"
+            text={
+              f.imageSearch.available
+                ? "Authors can search free pictures from Pixabay. Only the search words leave our servers. A chosen picture is saved on our servers, so learners never load it from Pixabay."
+                : "Not set up on this server."
+            }
+          >
+            <Switch label="Allow picture search in the editor" checked={f.imageSearch.enabled} disabled={!canEdit || !f.imageSearch.available} onChange={(v) => setF({ ...f, imageSearch: { ...f.imageSearch, enabled: v } })} />
+          </SettingRow>
         </div>
         <button type="button" onClick={() => setLogOpen(true)} className="flex w-fit items-center gap-1.5 rounded text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">
           View AI drafts log <ExternalLink className="size-3.5" aria-hidden />
         </button>
       </SettingsCard>
+
+      <GuardrailsCard value={f.ai.guardrails} canEdit={canEdit} onChange={(guardrails) => setF({ ...f, ai: { ...f.ai, guardrails } })} />
 
       <SettingsCard title="Leaderboard" subtitle="Decide who sees whose name.">
         <SettingRow title="Show leaderboard to learners">

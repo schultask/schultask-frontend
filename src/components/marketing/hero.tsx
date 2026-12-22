@@ -6,6 +6,7 @@ import { d } from "./mockups/mock-ui";
 import type { Content } from "./content";
 import { AiAuthorChat } from "./mockups/ai-author-chat";
 import { WelcomeScreen } from "./mockups/welcome-screen";
+import { Glow } from "./glow";
 
 // Phone-only stand-in for the product shot (Figma 114:172): the notes say small screens get
 // the learner card and no screenshots.
@@ -30,11 +31,8 @@ function LearnerCardMock({ t }: { t: Content["hero"]["mock"] }) {
 
 export function Hero({ t }: { t: Content["hero"] }) {
   return (
-    <section className="relative overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-[260px] left-1/2 hidden h-[800px] w-[1280px] -translate-x-1/2 bg-[url(/marketing/glow.svg)] bg-no-repeat md:block"
-      />
+    <section className="relative isolate overflow-hidden ">
+      <Glow waves={[{ side: "right", at: 0, only: ["b", "d"], pinTop: true }, { side: "left", at: 70 }]} />
       <Container className="relative flex flex-col items-start gap-5 py-10 md:items-center md:gap-7 md:py-[72px]">
         <Chip className="rv-load" style={d(0)}>
           <ShieldCheck className="size-3.5" aria-hidden />

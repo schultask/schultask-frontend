@@ -11,13 +11,16 @@ import { useFeedbackAction } from "@/lib/use-feedback-action";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StateButton } from "@/components/ui/state-button";
 import { cn } from "@/lib/utils";
+import { SelectField } from "@/components/ui/select-field";
+import { Switch } from "@/components/ui/switch";
+
+const field = "h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 // Figma "Assign course" dialog (38:1770): a course, who has to take it, an optional due date and a reminder.
 // The body sends teams and the reminder flag (proposed); today's server takes only userIds and rejects the rest.
 
 type Pick = { kind: "team"; id: string; label: string; count: number } | { kind: "person"; id: string; label: string; teamId: string | null };
 
-const field = "h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 /** People reached by the picks. A person inside a picked team is already counted with that team. */
 export function reachCount(picks: Pick[]) {
@@ -160,14 +163,7 @@ function Body({ onClose, onAssigned, initialPeople }: { onClose: () => void; onA
 
       <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
         Course
-        <select className={field} value={courseId} onChange={(e) => setCourseId(e.target.value)}>
-          {courses.length === 0 && <option value="">No published courses</option>}
-          {courses.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title}
-            </option>
-          ))}
-        </select>
+        <SelectField value={courseId} onChange={setCourseId} options={courses.length === 0 ? [{ value: "", label: "No published courses" }] : courses.map((c) => ({ value: c.id, label: c.title }))} />
       </label>
 
       <div className="flex flex-col gap-1.5">
@@ -245,7 +241,7 @@ function Body({ onClose, onAssigned, initialPeople }: { onClose: () => void; onA
       </label>
 
       <label className={cn("flex items-center gap-2.5 text-sm text-foreground", !due && "text-muted-foreground")}>
-        <input type="checkbox" className="size-4.5 accent-primary" checked={Boolean(due) && remind} disabled={!due} onChange={(e) => setRemind(e.target.checked)} />
+        <Switch checked={Boolean(due) && remind} disabled={!due} onCheckedChange={setRemind} />
         {due ? "Send an email reminder 3 days before the due date" : "Set a due date to send a reminder"}
       </label>
 

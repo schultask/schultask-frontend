@@ -11,11 +11,12 @@ const chip = "h-6 px-3 text-xs font-semibold";
 
 export type LessonChip = { label: string; tone: "outline" | "primary" | "secondary" };
 
-export function LessonHeader({ crumbs, title, chips, className }: { crumbs: string; title: string; chips?: LessonChip[]; className?: string }) {
+// `compact` is for a lesson shown as fixed pages: the title and tags share one row and the trail is left out.
+export function LessonHeader({ crumbs, title, chips, className, compact }: { crumbs: string; title: string; chips?: LessonChip[]; className?: string; compact?: boolean }) {
   return (
-    <header className={cn("flex flex-col gap-3.5", className)}>
-      <p className="hidden text-xs font-semibold text-muted-foreground sm:block">{crumbs}</p>
-      <h1 className="text-xl leading-tight font-extrabold tracking-tight text-foreground sm:text-[28px]">{title}</h1>
+    <header className={cn("flex flex-col gap-3.5", compact && "shrink-0 flex-row flex-wrap items-center gap-x-4 gap-y-2", className)}>
+      {!compact && <p className="hidden text-xs font-semibold text-muted-foreground sm:block">{crumbs}</p>}
+      <h1 className={cn("text-xl leading-tight font-extrabold tracking-tight text-foreground", compact ? "sm:text-2xl" : "sm:text-[28px]")}>{title}</h1>
       {chips && chips.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {chips.map((c) => (

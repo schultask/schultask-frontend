@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from "@/lib/utils";
 import { AssignDialog } from "./assign-dialog";
 import { PctBar, initialsOf, lastActive } from "./parts";
+import { SelectField } from "@/components/ui/select-field";
 
 // Figma "Admin · People & teams" (38:1307). The list, filters, tabs and "Invite people" are in the frame; the
 // invite dialog, the Teams tab body and the row menu are not, so they stay small. Team, role and progress come
@@ -21,7 +22,6 @@ import { PctBar, initialsOf, lastActive } from "./parts";
 
 const ROLE_LABEL: Record<Role, string> = { admin: "Admin", manager: "Manager", learner: "Learner" };
 const COLS = "grid grid-cols-[minmax(220px,300px)_140px_110px_90px_190px_130px_40px] items-center";
-const selectCls = "h-10 rounded-lg border border-input bg-card px-3 text-sm font-medium text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 function RoleBadge({ role }: { role: Role }) {
   return <span className={cn("inline-flex h-6 items-center rounded-full px-3 text-xs font-semibold", role === "admin" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground")}>{ROLE_LABEL[role]}</span>;
@@ -97,21 +97,11 @@ function InviteDialog({ open, onOpenChange, teams }: { open: boolean; onOpenChan
             <div className="grid grid-cols-2 gap-4">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
                 Role
-                <select className={selectCls} value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
-                  <option value="learner">Learner</option>
-                  <option value="manager">Manager</option>
-                </select>
+                <SelectField value={role} onChange={(v) => setRole(v as typeof role)} options={[{ value: "learner", label: "Learner" }, { value: "manager", label: "Manager" }]} />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
                 Team
-                <select className={selectCls} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-                  <option value="">No team</option>
-                  {teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
+                <SelectField value={teamId} onChange={setTeamId} options={[{ value: "", label: "No team" }, ...teams.map((t) => ({ value: t.id, label: t.name }))]} />
               </label>
             </div>
             {error && (
@@ -303,24 +293,10 @@ export function AdminPeople() {
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" aria-label="Search by name or email" className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
               </label>
               {teams.length > 0 && (
-                <select aria-label="Team" className={selectCls} value={teamId} onChange={(e) => (setTeamId(e.target.value), setPageNo(1))}>
-                  <option value="">All teams</option>
-                  {teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
+                <SelectField aria-label="Team" className="w-44" value={teamId} onChange={(v) => (setTeamId(v), setPageNo(1))} options={[{ value: "", label: "All teams" }, ...teams.map((t) => ({ value: t.id, label: t.name }))]} />
               )}
               {(data?.rich ?? true) && (
-                <select aria-label="Role" className={selectCls} value={role} onChange={(e) => (setRole(e.target.value as Role | ""), setPageNo(1))}>
-                  <option value="">All roles</option>
-                  {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-                    <option key={r} value={r}>
-                      {ROLE_LABEL[r]}
-                    </option>
-                  ))}
-                </select>
+                <SelectField aria-label="Role" className="w-40" value={role} onChange={(v) => (setRole(v as Role | ""), setPageNo(1))} options={[{ value: "", label: "All roles" }, ...(Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))]} />
               )}
             </div>
 

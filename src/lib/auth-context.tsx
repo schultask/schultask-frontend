@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { AuthTokens, AuthUser } from "@/types/shared";
-import { ApiError, apiFetchBlob, apiRequest, apiUpload } from "./api";
+import { ApiError, apiFetchBlob, apiRequest, apiStream, apiUpload } from "./api";
 import { REFRESH_TOKEN_KEY } from "./session-key";
 
 // Access token lives only in memory (a ref, not localStorage) — the
@@ -23,6 +23,7 @@ type AuthContextValue = {
   // Used by flows that end in tokens without a password login: accepting an invite, resetting a password.
   startSession: (tokens: AuthTokens) => Promise<void>;
   authFetch: <T>(path: string, options?: { method?: string; body?: unknown }) => Promise<T>;
+  authStream: <E>(path: string, options: { body: unknown; signal?: AbortSignal; onEvent: (event: E) => void }) => Promise<void>;
   authUpload: <T>(path: string, file: File) => Promise<T>;
   authFetchBlob: (path: string) => Promise<Blob>;
 };
@@ -129,6 +130,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [withRefresh],
   );
 
+  const authStream = useCallback(
+    <E,>(path: string, options: { body: unknown; signal?: AbortSignal; onEvent: (event: E) => void }): Promise<void> =>
+      withRefresh((token) => apiStream<E>(path, { ...options, token })),
+    [withRefresh],
+  );
+
   const authUpload = useCallback(
     <T,>(path: string, file: File): Promise<T> => withRefresh((token) => apiUpload<T>(path, file, token)),
     [withRefresh],
@@ -141,7 +148,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ status, user, login, signup, logout, startSession: applySession, authFetch, authUpload, authFetchBlob }}
+      value={{ status, user, login, signup, logout, startSession: applySession, authFetch, authStream, authUpload, authFetchBlob }}
     >
       {children}
     </AuthContext.Provider>

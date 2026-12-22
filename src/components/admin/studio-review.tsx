@@ -2,18 +2,23 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { closestCenter, DndContext, type DragEndEvent, PointerSensor, KeyboardSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { AlertCircle, AlertTriangle, Check, ChevronDown, ChevronRight, Eye, FileText, GripVertical, Loader2, Plus, Sparkles } from "lucide-react";
 import type { CourseModule, Lesson, LessonBlock, QuizQuestion } from "@/types/shared";
-import type { LessonSuggestion, LessonSuggestionAction, QualityCheck, StudioReview } from "@/types/proposed";
+import type { AiDraftStart, LessonProposalAction, LessonSuggestion, LessonSuggestionAction, QualityCheck, StudioReview } from "@/types/proposed";
 import { useAuth } from "@/lib/auth-context";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PublishDialog } from "./studio-publish";
 import { StudioHeader, outlineBtn } from "./studio-parts";
+import { COURSE_CHANGES, RegenerateButton } from "./regenerate-button";
+import { CourseHistory } from "./course-history";
+import { CourseSources } from "./course-sources";
+import { PicturesToAdd, pendingPictures } from "./pictures-to-add";
 
 // Figma "Studio · 3 Review and edit" (63:1600): outline on the left, the selected lesson in the middle, the
 // assistant and quality checks on the right. Text edits and renames use the builder's existing routes, and so do
@@ -173,14 +178,17 @@ function QuizCard({ block, builderHref }: { block: LessonBlock; builderHref: str
 
 export function StudioReviewScreen({ courseId }: { courseId: string }) {
   const { authFetch } = useAuth();
+  const router = useRouter();
   const [review, setReview] = useState<StudioReview | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("saved");
   const [suggestion, setSuggestion] = useState<LessonSuggestion | null>(null);
-  const [asking, setAsking] = useState<LessonSuggestionAction | null>(null);
+  const [asking, setAsking] = useState<LessonProposalAction | null>(null);
   const [assistError, setAssistError] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [picturesOpen, setPicturesOpen] = useState(false);
+  const [writing, setWriting] = useState(false);
   const [published, setPublished] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -215,7 +223,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
 
   async function saveBody(block: LessonBlock, html: string) {
     if (!lesson || html === bodyOf(block)) return;
-    await save(() => authFetch(`/modules/${lesson.m.id}/lessons/${lesson.l.id}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: { body: html } } }));
+    await save(() => authFetch(`/modules/${lesson.m.id}/lessons/${lesson.l.id}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: { ...(block.contentJson as object | null), body: html } } }));
     void load();
   }
   async function saveTitle(title: string) {
@@ -232,13 +240,14 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
     await save(() => authFetch(`/modules/${moduleId}/lessons/reorder`, { method: "PATCH", body: { order: ids } }));
   }
 
-  async function ask(action: LessonSuggestionAction) {
+  async function ask(action: LessonProposalAction) {
     if (!lesson) return;
     setAsking(action);
     setAssistError(null);
     setSuggestion(null);
     try {
-      setSuggestion(await authFetch<LessonSuggestion>(`/ai/lessons/${lesson.l.id}/suggest`, { method: "POST", body: { action } }));
+      // "write" fills a lesson the draft could not write; the other actions edit text that is already there.
+      setSuggestion(await authFetch<LessonSuggestion>(action === "write" ? `/ai/lessons/${lesson.l.id}/write` : `/ai/lessons/${lesson.l.id}/suggest`, action === "write" ? { method: "POST" } : { method: "POST", body: { action } }));
     } catch {
       setAssistError("The assistant could not answer. Try again.");
     }
@@ -247,7 +256,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
   async function accept() {
     const block = textBlock(lesson?.l);
     if (!suggestion || !block || !lesson) return;
-    if (await save(() => authFetch(`/modules/${lesson.m.id}/lessons/${lesson.l.id}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: { body: suggestion.proposedBodyHtml } } }))) {
+    if (await save(() => authFetch(`/modules/${lesson.m.id}/lessons/${lesson.l.id}/blocks/${block.id}`, { method: "PATCH", body: { contentJson: { ...(block.contentJson as object | null), body: suggestion.proposedBodyHtml } } }))) {
       setSuggestion(null);
       void load();
     }
@@ -274,6 +283,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
   const otherBlocks = lesson?.l.blocks.filter((b) => b !== block) ?? [];
   const builderHref = lesson ? `/admin/courses/${courseId}/lessons/${lesson.l.id}` : `/admin/courses/${courseId}`;
   const meta = lesson ? review.lessonMeta[lesson.l.id] : undefined;
+  const pictures = pendingPictures(review.modules);
   const warnings = review.checks.filter((c) => c.severity === "warning").length;
   const blockers = review.checks.filter((c) => c.severity === "blocker").length;
   const chipTone = review.status === "draft" && review.aiGenerated;
@@ -292,6 +302,19 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
               {status === "saving" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : status === "saved" ? <Check className="size-3.5" aria-hidden /> : <AlertCircle className="size-3.5" aria-hidden />}
               {status === "saving" ? "Saving…" : status === "error" ? "Not saved. Try again." : "All changes saved"}
             </p>
+            <CourseSources courseId={courseId} />
+            {review.status === "draft" && <CourseHistory courseId={courseId} onRestored={() => { setSelected(null); void load(); }} />}
+            {review.status === "draft" && (
+              <RegenerateButton
+                title="Write course again"
+                changes={COURSE_CHANGES}
+                warning="The AI writes all modules and lessons again from your brief. Your current modules and every edit you made are replaced. You can get the old outline back under Earlier outlines."
+                onRegenerate={async (instruction) => {
+                  const res = await authFetch<AiDraftStart>(`/ai/courses/${courseId}/regenerate`, { method: "POST", body: { instruction } });
+                  router.push(`/admin/studio/${res.courseId}?job=${res.jobId}`);
+                }}
+              />
+            )}
             <Link href={`/admin/courses/${courseId}/preview`} className={outlineBtn}>
               <Eye className="size-4" aria-hidden /> Preview
             </Link>
@@ -302,6 +325,27 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
         }
       />
       <div className="mx-auto flex w-full max-w-336 flex-col gap-6 p-4 sm:p-8">
+      {review.outlineApproval && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg bg-primary-tint px-4 py-3 text-[13px] text-foreground">
+          <p className="min-w-0 flex-1">
+            <span className="font-semibold">Check the outline first.</span> Change titles, move lessons, add or remove them. When it fits, the AI writes the lessons.
+          </p>
+          <Button
+            disabled={writing}
+            onClick={async () => {
+              setWriting(true);
+              try {
+                const res = await authFetch<AiDraftStart>(`/courses/${courseId}/ai-draft/write`, { method: "POST" });
+                router.push(`/admin/studio/${courseId}?job=${res.jobId}`);
+              } catch {
+                setWriting(false);
+              }
+            }}
+          >
+            {writing ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />} Write the lessons
+          </Button>
+        </div>
+      )}
       {published && (
         <p role="status" className="rounded-lg bg-success-tint px-4 py-3 text-[13px] font-medium text-success">
           {published}{" "}
@@ -355,9 +399,14 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
             </span>
             <h2 className="text-[15px] font-semibold text-foreground">Studio assistant</h2>
           </div>
+          {block && !bodyOf(block).trim() && (
+            <button type="button" disabled={asking !== null} onClick={() => void ask("write")} className="flex w-fit items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60">
+              {asking === "write" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />} Write this lesson with AI
+            </button>
+          )}
           <div className="flex flex-wrap gap-1.5">
             {ACTIONS.map((a) => (
-              <button key={a.id} type="button" disabled={!block || asking !== null} onClick={() => void ask(a.id)} className="flex items-center gap-1.25 rounded-full border border-border px-2.5 py-1.5 text-xs font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60">
+              <button key={a.id} type="button" disabled={!block || !bodyOf(block).trim() || asking !== null} onClick={() => void ask(a.id)} className="flex items-center gap-1.25 rounded-full border border-border px-2.5 py-1.5 text-xs font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60">
                 {asking === a.id ? <Loader2 className="size-3 animate-spin text-primary" aria-hidden /> : <Sparkles className="size-3 text-primary" aria-hidden />} {a.label}
               </button>
             ))}
@@ -367,7 +416,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
             {suggestion && (
               <div className="flex flex-col gap-2.5 rounded-xl bg-primary-tint p-3.5">
                 <p className="text-[13px] leading-4.75 text-foreground">
-                  {ACTIONS.find((a) => a.id === suggestion.action)?.label}: about {suggestion.estimatedMinutes} min. Apply this version?
+                  {suggestion.action === "write" ? "Written by AI" : ACTIONS.find((a) => a.id === suggestion.action)?.label}: about {suggestion.estimatedMinutes} min. Apply this version?
                 </p>
                 <p className="line-clamp-4 rounded-lg bg-card/60 p-2.5 text-xs leading-4.5 text-muted-foreground">{plain(suggestion.proposedBodyHtml)}</p>
                 <div className="flex gap-2">
@@ -382,7 +431,8 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
             )}
           </div>
           <h3 className="text-[13px] font-semibold text-foreground">Quality checks</h3>
-          <ul className="flex flex-col gap-3 border-t border-border pt-3.5">
+          {review.outlineApproval && <p className="border-t border-border pt-3.5 text-xs text-muted-foreground">The checks start once the lessons are written.</p>}
+          <ul className="flex flex-col gap-3 border-t border-border pt-3.5" hidden={review.outlineApproval}>
             {review.checks.map((c) => (
               <li key={c.id} className="flex items-start gap-2.5">
                 <span className="mt-px shrink-0">{checkIcon(c)}</span>
@@ -396,12 +446,18 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
               </li>
             ))}
           </ul>
-          <p className={cn("rounded-[10px] p-3 text-xs font-medium", blockers ? "bg-destructive-tint text-destructive" : warnings ? "bg-warning-tint text-warning" : "bg-success-tint text-success")}>
+          {pictures.length > 0 && (
+            <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => setPicturesOpen(true)}>
+              Add pictures ({pictures.length})
+            </Button>
+          )}
+          <p hidden={review.outlineApproval} className={cn("rounded-[10px] p-3 text-xs font-medium", blockers ? "bg-destructive-tint text-destructive" : warnings ? "bg-warning-tint text-warning" : "bg-success-tint text-success")}>
             {blockers ? `Fix ${blockers} ${blockers === 1 ? "problem" : "problems"} before publishing` : warnings ? `Fix ${warnings} ${warnings === 1 ? "warning" : "warnings"} before publishing` : "Ready to publish"}
           </p>
         </aside>
       </div>
 
+      <PicturesToAdd courseId={courseId} items={pictures} open={picturesOpen} onOpenChange={setPicturesOpen} onChanged={load} />
       <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} courseId={courseId} title={review.title} onOpenLesson={setSelected} onPublished={(r) => { setPublished(`Published as version ${r.version}${r.emailedCount ? ` · ${r.emailedCount} people were emailed` : ""}.`); setTimeout(() => setPublishOpen(false), 1200); void load(); }} />
       </div>
     </div>
