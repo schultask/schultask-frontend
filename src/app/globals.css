@@ -422,12 +422,19 @@ body {
   }
 }
 
-/* Landing page waves fade in once they are drawn (components/marketing/glow.tsx). */
+/* Landing page waves (components/marketing/glow.tsx): fade in, then tilt and slowly zoom in and out. */
 @keyframes glow-in {
   from { opacity: 0; }
 }
+@keyframes glow-drift {
+  from { transform: rotate(var(--tilt)) scale(1); }
+  to { transform: rotate(calc(var(--tilt) + 3deg)) scale(var(--zoom)); }
+}
+.glow-wave {
+  transform: rotate(var(--tilt));
+}
 @media (prefers-reduced-motion: no-preference) {
   .glow-wave {
-    animation: glow-in 1.4s ease-out both;
+    animation: glow-in 1.4s ease-out both, glow-drift var(--drift) ease-in-out infinite alternate;
   }
 }
