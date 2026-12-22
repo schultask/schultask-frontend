@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 // Grainy coloured waves that hang off the side of a section like a flag, as in the pitch deck. A wave fades out at
 // both ends, so it never touches a section edge. Sections only say which side and roughly how far down. Everything
 // else is drawn at random on each visit: size, colours, gradient direction, how many ribbons, how much of the wave
-// shows (from a fifth to all of it) and how it ripples. While you watch, the form keeps changing slowly.
+// shows (from about a third to all of it, never less than a set minimum of what is on screen) and how it ripples. While you watch, the form keeps changing slowly.
 // Put it as the first child of a section with `relative isolate overflow-hidden`.
 export type WaveSpec = { side: "left" | "right"; at: number };
 
@@ -15,12 +15,16 @@ const COLOURS = ["#ffe27a", "#ffc58a", "#ffa8dc", "#ff8fcf", "#c9a8ff", "#d25cff
 type Ribbon = { depth: number; amp: number; alpha: number; phase: number; k1: number; k2: number; speed: number; shift: number };
 type Look = { colours: string[]; angle: number; ribbons: Ribbon[]; width: number; height: number; visible: number; top: number };
 
+const MIN_SHOWN = 0.6;
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 function randomLook(at: number): Look {
   const pool = [...COLOURS].sort(() => Math.random() - 0.5);
   const count = Math.random() < 0.4 ? 3 : 2;
-  const height = between(0.5, 0.85);
+  const height = between(0.6, 0.9);
+  const width = between(0.9, 1.4);
+  // However little of the wave is on the page, the part you see is never smaller than this share of a full wave.
+  const visible = Math.max(Math.random() < 0.15 ? between(0.3, 0.5) : between(0.5, 1), MIN_SHOWN / width);
   // Kept inside the section, so the wave fades out before it reaches an edge.
   const top = Math.min(98 - height * 50, Math.max(2 + height * 50, at + between(-12, 12)));
   return {
@@ -36,9 +40,9 @@ function randomLook(at: number): Look {
       speed: between(0.7, 1.4),
       shift: Math.floor(between(0, 4)),
     })),
-    width: between(0.7, 1.35),
+    width,
     height,
-    visible: Math.random() < 0.15 ? between(0.2, 0.45) : between(0.45, 1),
+    visible,
     top,
   };
 }
@@ -184,8 +188,8 @@ function Wave({ side, at }: WaveSpec) {
       aria-hidden
       style={{
         top: `${look.top}%`,
-        height: `min(${Math.round(look.height * 100)}%, ${Math.round(look.height * 700)}px)`,
-        width: `clamp(${Math.round(72 * look.width)}px, ${(21 * look.width).toFixed(1)}vw, ${Math.round(320 * look.width)}px)`,
+        height: `min(${Math.round(look.height * 100)}%, ${Math.round(look.height * 760)}px)`,
+        width: `clamp(${Math.round(96 * look.width)}px, ${(24 * look.width).toFixed(1)}vw, ${Math.round(360 * look.width)}px)`,
         translate: `${side === "right" ? "" : "-"}${hidden} -50%`,
       }}
       className={cn("glow-wave absolute dark:opacity-40", side === "right" ? "right-0" : "left-0 -scale-x-100")}
