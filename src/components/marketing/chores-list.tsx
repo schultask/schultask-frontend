@@ -8,7 +8,7 @@ import type { Content } from "./content";
 // Desktop: one chore is open at a time. Hovering (or focusing, or tapping) another one closes the open
 // description and opens that one, animating the row height with a CSS grid-rows transition. When the
 // pointer leaves the list, the first chore opens again. Phones list
-// all six in full, so the collapsing rules only apply from md up.
+// all of them in full, so the collapsing rules only apply from md up.
 export function ChoresList({ items }: { items: Content["chores"]["items"] }) {
   const [active, setActive] = useState(0);
 

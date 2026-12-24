@@ -25,13 +25,13 @@ const en = {
     menu: "Menu",
   },
   hero: {
-    chip: "Hosted in Germany · GDPR by design",
+    chip: "Hosted in Germany",
     title: "Compliance training your team actually finishes",
     body: "Schultask is the learning platform for small and mid-sized companies. Assign courses in minutes, see who is on track without chasing anyone, and keep every record in the EU.",
     primary: "Book a demo",
     secondary: "See how it works",
-    note: "Free pilot for one team · Your SCORM and H5P courses work as they are",
-    chatAlt: "A chat in which the AI course author turns a data protection policy into a draft course with three modules and a quiz",
+    note: "Free pilot for one team",
+    chatAlt: "A chat in which the AI course author turns a short brief into a draft course with four modules and a final quiz",
     shotAlt: "The Schultask learner dashboard: a course to continue, the weekly goal, and courses assigned to you",
     mock: {
       eyebrow: "CONTINUE LEARNING",
@@ -42,21 +42,21 @@ const en = {
   },
   trust: {
     title: "BUILT FOR TEAMS OF 20 TO 500",
-    items: ["Hosted in Germany", "GDPR-ready", "SCORM 1.2/2004 and H5P", "No ad tracking"],
+    items: ["Hosted in Germany", "No ad tracking"],
   },
   how: {
     eyebrow: "HOW IT WORKS",
     title: "Assign on Monday. Have proof by Friday.",
-    sub: "No consultants and no rollout project. Start with the courses you already have.",
+    sub: "No consultants and no rollout project.",
     steps: [
       { title: "Assign", body: "Pick a course and a team, set a due date. Reminders go out on their own." },
       {
         title: "Learn",
-        body: "People open one link and see their next step. SCORM, H5P, video and quizzes run in the same player.",
+        body: "People open one link and see their next step. Video and quizzes run inside the lesson.",
       },
       {
         title: "Prove",
-        body: "Every certificate has a public check link, and one export gives an auditor the whole picture.",
+        body: "Every certificate has a public check link. Completion reports and the certificate register export as CSV or Excel.",
       },
     ],
   },
@@ -65,7 +65,7 @@ const en = {
       chip: "FOR ADMINS",
       title: "See who is on track, at a glance",
       body: "One dashboard for completion, overdue assignments and the courses that need attention.",
-      bullets: ["Completion by team and by course", "Overdue list with one-click reminders", "Export to PDF or CSV for audits"],
+      bullets: ["Completion by team and by course", "Overdue list with one-click reminders", "Export to CSV or Excel for audits"],
       alt: "The Schultask admin dashboard: team completion, overdue assignments and learning activity",
     },
     {
@@ -78,38 +78,30 @@ const en = {
   ],
   chores: {
     eyebrow: "THE PLATFORM",
-    title: "Six chores you stop doing by hand",
+    title: "Four chores you stop doing by hand",
     items: [
       {
         title: "Course catalog",
-        body: "License ready-made courses for data protection, safety and more, and add them to your library in one click.",
+        body: "License ready-made courses in German for data protection, safety and more, and add them to your library.",
       },
       {
         title: "Your own courses",
-        body: "Upload SCORM 1.2, SCORM 2004 or H5P packages. They run in the same player as everything else.",
+        body: "Build courses in the editor with text, video, quizzes and files.",
       },
       {
         title: "AI course drafts",
-        body: "Turn a policy document into a draft course with lessons and a quiz. You review it before anyone sees it.",
+        body: "Turn a policy document into a draft course with lessons and a quiz. It stays a draft until you publish it.",
       },
       {
         title: "Certificates that verify",
         body: "Every certificate has a public link, so an auditor or a customer can check it is real.",
-      },
-      {
-        title: "Private leaderboard",
-        body: "Friendly competition that is opt-in. Nobody is ranked in public without saying yes.",
-      },
-      {
-        title: "Export and deletion",
-        body: "Take everything for one person or the whole company, or delete it for good.",
       },
     ],
     alt: "The Schultask course catalog: a featured course and a grid of ready-made courses to license",
   },
   security: {
     eyebrow: "DATA PROTECTION",
-    title: "Where the data lives, what we keep, who can see it",
+    title: "Where the data lives and what we keep",
     browser: { title: "Learner’s browser", sub: "Phone or laptop" },
     euLabel: "INSIDE THE EU · GERMANY",
     app: { title: "Schultask app", sub: "German data centre" },
@@ -117,17 +109,9 @@ const en = {
     statements: [
       {
         title: "Stored in Germany",
-        body: "Learner data stays on servers in German data centres. Nothing goes to US analytics or ad networks.",
+        body: "Learner data is stored on servers in German data centres.",
       },
-      { title: "Kept on purpose", body: "Name, work email, course progress, scores and certificates. Nothing else." },
-      {
-        title: "Yours to take or delete",
-        body: "Export one person or the whole company. Deleting removes the records, it does not just hide them.",
-      },
-      {
-        title: "Private unless they say yes",
-        body: "Leaderboards are opt-in. Nobody is ranked in public without choosing it.",
-      },
+      { title: "What we keep", body: "Name, work email, teams, course progress, answers, scores, notes, certificates and activity records." },
     ],
   },
   pricing: {
@@ -141,11 +125,10 @@ const en = {
         price: "Get a quote",
         unit: "priced to your team size",
         cta: "Start free pilot",
-        features: ["Course catalog", "SCORM and H5P upload", "Certificates", "Email support"],
+        features: ["Course catalog", "Certificates", "Email support"],
       },
       {
         name: "Team",
-        badge: "Most popular",
         for: "For teams of 50 to 250",
         price: "Get a quote",
         unit: "priced to your team size",
@@ -169,21 +152,17 @@ const en = {
     items: [
       {
         q: "Where is our data stored?",
-        a: "On servers in Germany. Learner data is never transferred outside the EU, and you can export or delete it at any time from Settings.",
-      },
-      {
-        q: "Can we use our existing SCORM courses?",
-        a: "Yes. Upload SCORM 1.2, SCORM 2004 or H5P packages and they run inside the same player as every other course.",
+        a: "On servers in Germany.",
       },
       {
         q: "How long does setup take?",
-        a: "You can assign your first course in minutes. We start with a 30-minute demo, then a free 60-day pilot for one team, so you try it with your own courses first.",
+        a: "You can assign your first course in minutes. We start with a 30-minute demo, then a free 60-day pilot for one team.",
       },
       { q: "Do learners need to install anything?", a: "No. Learners open Schultask in the browser, on phone or desktop." },
     ],
   },
   cta: {
-    title: "See Schultask with your own courses",
+    title: "See Schultask in action",
     body: "A 30-minute demo, then a free 60-day pilot for one team. No card, no commitment.",
     form: {
       name: "Your name",
@@ -252,14 +231,14 @@ const de: Content = {
     menu: "Menü",
   },
   hero: {
-    chip: "Gehostet in Deutschland · DSGVO von Anfang an",
+    chip: "Gehostet in Deutschland",
     title: "Compliance-Schulungen, die Ihr Team wirklich abschließt",
     body: "Schultask ist die Lernplattform für kleine und mittlere Unternehmen. Weisen Sie Kurse in Minuten zu, sehen Sie auf einen Blick, wer im Plan ist, und behalten Sie jeden Nachweis in der EU.",
     primary: "Demo buchen",
     secondary: "So funktioniert es",
-    note: "Kostenloser Pilot für ein Team · Ihre SCORM- und H5P-Kurse laufen unverändert",
+    note: "Kostenloser Pilot für ein Team",
     chatAlt:
-      "Ein Chat, in dem die KI aus einer Datenschutzrichtlinie einen Kursentwurf mit drei Modulen und einem Quiz erstellt (Oberfläche auf Englisch)",
+      "Ein Chat, in dem die KI aus einer kurzen Beschreibung einen Kursentwurf mit vier Modulen und einem Abschlussquiz erstellt (Oberfläche auf Englisch)",
     shotAlt:
       "Das Schultask-Dashboard für Lernende: ein Kurs zum Weitermachen, das Wochenziel und zugewiesene Kurse (Oberfläche auf Englisch)",
     mock: {
@@ -271,12 +250,12 @@ const de: Content = {
   },
   trust: {
     title: "FÜR TEAMS VON 20 BIS 500",
-    items: ["Gehostet in Deutschland", "DSGVO-konform", "SCORM 1.2/2004 und H5P", "Kein Werbe-Tracking"],
+    items: ["Gehostet in Deutschland", "Kein Werbe-Tracking"],
   },
   how: {
     eyebrow: "SO FUNKTIONIERT ES",
     title: "Montag zuweisen. Freitag den Nachweis haben.",
-    sub: "Keine Berater und kein Einführungsprojekt. Starten Sie mit den Kursen, die Sie schon haben.",
+    sub: "Keine Berater und kein Einführungsprojekt.",
     steps: [
       {
         title: "Zuweisen",
@@ -284,11 +263,11 @@ const de: Content = {
       },
       {
         title: "Lernen",
-        body: "Alle öffnen einen Link und sehen ihren nächsten Schritt. SCORM, H5P, Video und Quiz laufen im selben Player.",
+        body: "Alle öffnen einen Link und sehen ihren nächsten Schritt. Video und Quiz laufen direkt in der Lektion.",
       },
       {
         title: "Nachweisen",
-        body: "Jedes Zertifikat hat einen öffentlichen Prüflink, und ein Export gibt Prüfern das ganze Bild.",
+        body: "Jedes Zertifikat hat einen öffentlichen Prüflink. Abschlussberichte und das Zertifikatsregister lassen sich als CSV oder Excel exportieren.",
       },
     ],
   },
@@ -300,7 +279,7 @@ const de: Content = {
       bullets: [
         "Abschluss nach Team und nach Kurs",
         "Liste überfälliger Kurse mit Erinnerung per Klick",
-        "Export als PDF oder CSV für Prüfungen",
+        "Export als CSV oder Excel für Prüfungen",
       ],
       alt: "Das Schultask-Admin-Dashboard: Abschluss im Team, überfällige Zuweisungen und Lernaktivität (Oberfläche auf Englisch)",
     },
@@ -318,38 +297,30 @@ const de: Content = {
   ],
   chores: {
     eyebrow: "DIE PLATTFORM",
-    title: "Sechs Aufgaben, die Sie nicht mehr von Hand erledigen",
+    title: "Vier Aufgaben, die Sie nicht mehr von Hand erledigen",
     items: [
       {
         title: "Kurskatalog",
-        body: "Lizenzieren Sie fertige Kurse zu Datenschutz, Sicherheit und mehr und fügen Sie sie mit einem Klick Ihrer Bibliothek hinzu.",
+        body: "Lizenzieren Sie fertige deutschsprachige Kurse zu Datenschutz, Sicherheit und mehr und fügen Sie sie Ihrer Bibliothek hinzu.",
       },
       {
         title: "Eigene Kurse",
-        body: "Laden Sie SCORM-1.2-, SCORM-2004- oder H5P-Pakete hoch. Sie laufen im selben Player wie alles andere.",
+        body: "Erstellen Sie Kurse im Editor mit Text, Video, Quiz und Dateien.",
       },
       {
         title: "KI-Kursentwürfe",
-        body: "Machen Sie aus einem Richtliniendokument einen Kursentwurf mit Lektionen und Quiz. Sie prüfen ihn, bevor ihn jemand sieht.",
+        body: "Machen Sie aus einem Richtliniendokument einen Kursentwurf mit Lektionen und Quiz. Er bleibt ein Entwurf, bis Sie ihn veröffentlichen.",
       },
       {
         title: "Prüfbare Zertifikate",
         body: "Jedes Zertifikat hat einen öffentlichen Link, damit Prüfer oder Kunden die Echtheit selbst kontrollieren können.",
-      },
-      {
-        title: "Private Bestenliste",
-        body: "Freundlicher Wettbewerb nur auf Wunsch. Niemand wird öffentlich gelistet, ohne Ja zu sagen.",
-      },
-      {
-        title: "Export und Löschung",
-        body: "Nehmen Sie alle Daten einer Person oder des ganzen Unternehmens mit, oder löschen Sie sie endgültig.",
       },
     ],
     alt: "Der Schultask-Kurskatalog: ein hervorgehobener Kurs und ein Raster fertiger Kurse zum Lizenzieren (Oberfläche auf Englisch)",
   },
   security: {
     eyebrow: "DATENSCHUTZ",
-    title: "Wo die Daten liegen, was wir speichern, wer sie sehen kann",
+    title: "Wo die Daten liegen und was wir speichern",
     browser: { title: "Browser der Lernenden", sub: "Handy oder Laptop" },
     euLabel: "INNERHALB DER EU · DEUTSCHLAND",
     app: { title: "Schultask-App", sub: "Deutsches Rechenzentrum" },
@@ -357,19 +328,11 @@ const de: Content = {
     statements: [
       {
         title: "Gespeichert in Deutschland",
-        body: "Lerndaten bleiben auf Servern in deutschen Rechenzentren. Nichts geht an US-Analyse- oder Werbenetzwerke.",
+        body: "Lerndaten sind auf Servern in deutschen Rechenzentren gespeichert.",
       },
       {
-        title: "Nur, was nötig ist",
-        body: "Name, Arbeits-E-Mail, Kursfortschritt, Ergebnisse und Zertifikate. Sonst nichts.",
-      },
-      {
-        title: "Zum Mitnehmen oder Löschen",
-        body: "Exportieren Sie eine Person oder das ganze Unternehmen. Beim Löschen werden die Daten entfernt, nicht nur ausgeblendet.",
-      },
-      {
-        title: "Privat, solange niemand zustimmt",
-        body: "Bestenlisten sind freiwillig. Niemand wird öffentlich gelistet, ohne es selbst zu wählen.",
+        title: "Was wir speichern",
+        body: "Name, Arbeits-E-Mail, Teams, Kursfortschritt, Antworten, Ergebnisse, Notizen, Zertifikate und Aktivitätsdaten.",
       },
     ],
   },
@@ -384,11 +347,10 @@ const de: Content = {
         price: "Angebot anfragen",
         unit: "passend zur Teamgröße",
         cta: "Kostenlosen Pilot starten",
-        features: ["Kurskatalog", "SCORM- und H5P-Upload", "Zertifikate", "Support per E-Mail"],
+        features: ["Kurskatalog", "Zertifikate", "Support per E-Mail"],
       },
       {
         name: "Team",
-        badge: "Am beliebtesten",
         for: "Für Teams von 50 bis 250",
         price: "Angebot anfragen",
         unit: "passend zur Teamgröße",
@@ -412,15 +374,11 @@ const de: Content = {
     items: [
       {
         q: "Wo werden unsere Daten gespeichert?",
-        a: "Auf Servern in Deutschland. Lerndaten verlassen nie die EU, und Sie können sie jederzeit in den Einstellungen exportieren oder löschen.",
-      },
-      {
-        q: "Können wir unsere vorhandenen SCORM-Kurse nutzen?",
-        a: "Ja. Laden Sie SCORM-1.2-, SCORM-2004- oder H5P-Pakete hoch, und sie laufen im selben Player wie jeder andere Kurs.",
+        a: "Auf Servern in Deutschland.",
       },
       {
         q: "Wie lange dauert die Einrichtung?",
-        a: "Ihren ersten Kurs weisen Sie in Minuten zu. Wir starten mit einer 30-minütigen Demo und danach einem kostenlosen 60-Tage-Pilot für ein Team, damit Sie zuerst mit Ihren eigenen Kursen testen.",
+        a: "Ihren ersten Kurs weisen Sie in Minuten zu. Wir starten mit einer 30-minütigen Demo und danach einem kostenlosen 60-Tage-Pilot für ein Team.",
       },
       {
         q: "Müssen Lernende etwas installieren?",
@@ -429,7 +387,7 @@ const de: Content = {
     ],
   },
   cta: {
-    title: "Schultask mit Ihren eigenen Kursen erleben",
+    title: "Schultask im Einsatz erleben",
     body: "Eine 30-minütige Demo, dann ein kostenloser 60-Tage-Pilot für ein Team. Keine Karte, keine Verpflichtung.",
     form: {
       name: "Ihr Name",

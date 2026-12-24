@@ -32,11 +32,6 @@ export function Pricing({ t }: { t: Content["pricing"] }) {
             >
               <div className="flex h-[30px] items-center gap-2.5">
                 <h3 className="text-xl font-semibold text-foreground">{plan.name}</h3>
-                {"badge" in plan && plan.badge && (
-                  <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground">
-                    {plan.badge}
-                  </span>
-                )}
               </div>
               <p className="text-sm text-muted-foreground">{plan.for}</p>
               <p className="flex flex-wrap items-baseline gap-2">

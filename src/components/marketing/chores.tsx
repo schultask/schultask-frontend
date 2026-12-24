@@ -7,7 +7,7 @@ import { CatalogScreen } from "./mockups/catalog-screen";
 import { Glow } from "./glow";
 
 // Desktop shows one chore open at a time beside the catalog screenshot (Figma 118:146); the
-// catalog mockup stays for every chore. Phones list all six in full, with no
+// catalog mockup stays for every chore. Phones list all of them in full, with no
 // screenshot (Figma 118:521).
 export function Chores({ t }: { t: Content["chores"] }) {
   return (

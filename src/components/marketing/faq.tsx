@@ -4,7 +4,7 @@ import { Reveal } from "./reveal";
 import { d } from "./mockups/mock-ui";
 import type { Content } from "./content";
 
-// The Figma frame only has the first answer. The other three are written from claims already on
+// The Figma frame only has the first answer. The others are written from claims already on
 // the page and need the owner's check before launch (see content.ts).
 export function Faq({ t }: { t: Content["faq"] }) {
   return (

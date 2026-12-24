@@ -1,4 +1,4 @@
-import { BookOpen, Check, ShieldCheck } from "lucide-react";
+import { BookOpen, ShieldCheck } from "lucide-react";
 
 // Figma "Auth" screens: a 560px brand panel on the left and a centred 400px
 // form on the right. The panel is brand art (fixed gradient, white text), so
@@ -6,16 +6,15 @@ import { BookOpen, Check, ShieldCheck } from "lucide-react";
 // small wordmark sits above the form instead.
 
 const POINTS = [
-  { icon: ShieldCheck, text: "Hosted in the EU, GDPR-ready" },
-  { icon: Check, text: "Learners see only their own data" },
-  { icon: BookOpen, text: "Courses in German and English" },
+  { icon: ShieldCheck, text: "Hosted in the EU" },
+  { icon: BookOpen, text: "Write courses in German or English" },
 ];
 
 export function AuthLayout({
   pitch = "short",
   children,
 }: {
-  /** "full" (sign in, invite) adds the company line and the three points. */
+  /** "full" (sign in, invite) adds the company line and the points. */
   pitch?: "full" | "short";
   children: React.ReactNode;
 }) {

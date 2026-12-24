@@ -1,9 +1,9 @@
-import { Layers, Lock, MapPin, ShieldCheck } from "lucide-react";
+import { Lock, MapPin } from "lucide-react";
 import { Reveal } from "./reveal";
 import { d } from "./mockups/mock-ui";
 import type { Content } from "./content";
 
-const ICONS = [MapPin, ShieldCheck, Layers, Lock];
+const ICONS = [MapPin, Lock];
 
 export function TrustStrip({ t }: { t: Content["trust"] }) {
   return (
