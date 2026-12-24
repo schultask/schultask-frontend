@@ -342,7 +342,7 @@ export function CatalogLoading() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-foreground sm:text-[38px]">Course catalog</h1>
-          <p className="text-[15px] text-muted-foreground">Ready-made courses, reviewed for German and EU workplaces. License once, assign to anyone.</p>
+          <p className="text-[15px] text-muted-foreground">Ready-made courses in German. License once, assign to anyone.</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -407,7 +407,7 @@ export function AdminCatalog() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-foreground sm:text-[38px]">Course catalog</h1>
-          <p className="text-[15px] text-muted-foreground">Ready-made courses, reviewed for German and EU workplaces. License once, assign to anyone.</p>
+          <p className="text-[15px] text-muted-foreground">Ready-made courses in German. License once, assign to anyone.</p>
         </div>
         <span className="flex-1" />
         {data && (

@@ -103,7 +103,7 @@ export default function VerifyPage() {
       </section>
 
       <p className="max-w-190 text-center text-xs leading-normal text-muted-foreground">
-        This page only shows what is printed on the certificate. No sign-in is needed. Admins can turn public verification off in Settings · Data and privacy.
+        This page only shows what is printed on the certificate. No sign-in is needed.
       </p>
     </main>
   );
