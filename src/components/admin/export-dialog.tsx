@@ -16,7 +16,7 @@ import { Switch } from "@/components/ui/switch";
 const REPORTS: { id: ReportType; title: string; text: string }[] = [
   { id: "completion_by_person", title: "Completion by person", text: "One row per person and course" },
   { id: "completion_by_course", title: "Completion by course", text: "Totals per course and team" },
-  { id: "certificate_register", title: "Certificate register", text: "All certificates with verify links" },
+  { id: "certificate_register", title: "Certificate register", text: "All certificates, with verify links when names are included" },
   { id: "acknowledgements", title: "Acknowledgements", text: "Who confirmed which instruction, and when" },
 ];
 const PERIODS: { id: ExportReportRequest["period"]; label: string }[] = [
