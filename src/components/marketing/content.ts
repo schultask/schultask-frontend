@@ -10,7 +10,7 @@ const en = {
   meta: {
     title: "Schultask: compliance training your team actually finishes",
     description:
-      "The learning platform for small and mid-sized companies. Assign courses in minutes, see who is on track, and keep every record in the EU.",
+      "The learning platform for small and mid-sized companies. Assign courses in minutes, and see who is on track.",
   },
   nav: {
     links: [
@@ -27,7 +27,7 @@ const en = {
   hero: {
     chip: "Hosted in Germany",
     title: "Compliance training your team actually finishes",
-    body: "Schultask is the learning platform for small and mid-sized companies. Assign courses in minutes, see who is on track without chasing anyone, and keep every record in the EU.",
+    body: "Schultask is the learning platform for small and mid-sized companies. Assign courses in minutes, and see who is on track without chasing anyone.",
     primary: "Book a demo",
     secondary: "See how it works",
     note: "Free pilot for one team",
@@ -111,7 +111,7 @@ const en = {
         title: "Stored in Germany",
         body: "Learner data is stored on servers in German data centres.",
       },
-      { title: "What we keep", body: "Name, work email, teams, course progress, answers, scores, notes, certificates and activity records." },
+      { title: "What we keep", body: "This includes name, work email, teams, course progress, answers, scores, notes, certificates and activity records." },
     ],
   },
   pricing: {
@@ -216,7 +216,7 @@ const de: Content = {
   meta: {
     title: "Schultask: Compliance-Schulungen, die Ihr Team wirklich abschließt",
     description:
-      "Die Lernplattform für kleine und mittlere Unternehmen. Kurse in Minuten zuweisen, sehen wer im Plan ist und alle Nachweise in der EU speichern.",
+      "Die Lernplattform für kleine und mittlere Unternehmen. Kurse in Minuten zuweisen und sehen, wer im Plan ist.",
   },
   nav: {
     links: [
@@ -233,7 +233,7 @@ const de: Content = {
   hero: {
     chip: "Gehostet in Deutschland",
     title: "Compliance-Schulungen, die Ihr Team wirklich abschließt",
-    body: "Schultask ist die Lernplattform für kleine und mittlere Unternehmen. Weisen Sie Kurse in Minuten zu, sehen Sie auf einen Blick, wer im Plan ist, und behalten Sie jeden Nachweis in der EU.",
+    body: "Schultask ist die Lernplattform für kleine und mittlere Unternehmen. Weisen Sie Kurse in Minuten zu und sehen Sie auf einen Blick, wer im Plan ist.",
     primary: "Demo buchen",
     secondary: "So funktioniert es",
     note: "Kostenloser Pilot für ein Team",
@@ -332,7 +332,7 @@ const de: Content = {
       },
       {
         title: "Was wir speichern",
-        body: "Name, Arbeits-E-Mail, Teams, Kursfortschritt, Antworten, Ergebnisse, Notizen, Zertifikate und Aktivitätsdaten.",
+        body: "Dazu gehören Name, Arbeits-E-Mail, Teams, Kursfortschritt, Antworten, Ergebnisse, Notizen, Zertifikate und Aktivitätsdaten.",
       },
     ],
   },
