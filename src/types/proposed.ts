@@ -371,7 +371,7 @@ export type AnalyticsOverview = Omit<AnalyticsOrgOverview, "courseCompletion"> &
 };
 export type AnalyticsNeedsAttention = NeedsAttentionRow[]; // GET /analytics/needs-attention — EXISTING
 
-export type ReportType = "completion_by_person" | "completion_by_course" | "certificate_register";
+export type ReportType = "completion_by_person" | "completion_by_course" | "certificate_register" | "acknowledgements";
 export type ExportReportRequest = {
   type: ReportType;
   period: "last_30_days" | "last_90_days" | "last_12_months" | "all_time";
