@@ -243,10 +243,12 @@ export function QuizLesson({
                         <span className="size-2 shrink-0 rounded-full bg-destructive" aria-hidden />
                         Your answer: {item.yourAnswerText.join(", ")}
                       </p>
-                      <p className="flex items-center gap-2 text-[13px] font-bold text-foreground">
-                        <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
-                        Correct: {item.correctAnswerText.join(", ")}
-                      </p>
+                      {item.correctAnswerText.length > 0 && (
+                        <p className="flex items-center gap-2 text-[13px] font-bold text-foreground">
+                          <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
+                          Correct: {item.correctAnswerText.join(", ")}
+                        </p>
+                      )}
                       {item.explanation && <p className="text-xs leading-snug text-muted-foreground">{item.explanation}</p>}
                     </div>
                   );
