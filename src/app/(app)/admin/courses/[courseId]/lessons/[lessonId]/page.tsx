@@ -42,6 +42,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BLOCK_CHANGES, LESSON_CHANGES, RegenerateButton } from "@/components/admin/regenerate-button";
+import { CourseBlocked } from "@/components/admin/course-lock";
 import { LessonHistory } from "@/components/admin/lesson-history";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -508,6 +509,7 @@ function BlockCard({
   busy,
   run,
   images,
+  aiAllowed,
 }: {
   moduleId: string;
   lessonId: string;
@@ -515,6 +517,7 @@ function BlockCard({
   busy: boolean;
   run: (action: () => Promise<unknown>) => Promise<void>;
   images: LessonImage[];
+  aiAllowed: boolean;
 }) {
   const { authFetch, authUpload } = useAuth();
   const [contentUrl, setContentUrl] = useState(block.contentUrl ?? "");
@@ -669,7 +672,7 @@ function BlockCard({
           </span>
           <span className="text-sm font-medium text-foreground">{CONTENT_TYPE_LABEL[block.type]}</span>
           <div className="flex-1" />
-          {(block.type === "interactive" || block.type === "quiz" || block.type === "practice" || (block.type === "text" && textExtras(block).variant !== "cards" && textExtras(block).variant !== "steps")) && (
+          {aiAllowed && (block.type === "interactive" || block.type === "quiz" || block.type === "practice" || (block.type === "text" && textExtras(block).variant !== "cards" && textExtras(block).variant !== "steps")) && (
             <RegenerateButton
               compact
               changes={BLOCK_CHANGES}
@@ -944,6 +947,8 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
     );
   }
 
+  if (course.learnerStartedAt) return <CourseBlocked course={course} />;
+
   if (!lesson || !moduleAndLesson) {
     return (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
@@ -998,7 +1003,7 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
               {blocks.length === 0 ? "No content yet" : `${blocks.length} block${blocks.length === 1 ? "" : "s"}`}
             </Badge>
             {!blocks.some((b) => b.type === "quiz") && <LessonHistory moduleId={moduleId} lessonId={lessonId} disabled={busy} onRestored={load} />}
-            {!blocks.some((b) => b.type === "quiz") && (
+            {course.status === "draft" && !blocks.some((b) => b.type === "quiz") && (
               <RegenerateButton
                 title="Regenerate lesson"
                 changes={LESSON_CHANGES}
@@ -1017,7 +1022,7 @@ function EditorContent({ courseId, lessonId }: { courseId: string; lessonId: str
                 <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
                   <div className="flex flex-col gap-4">
                     {blocks.map((block) => (
-                      <BlockCard key={block.id} moduleId={moduleId} lessonId={lessonId} block={block} busy={busy} run={run} images={blocks.filter((b) => b.type === "image" && b.contentKey).map((b, i) => ({ id: b.id, label: `Picture ${i + 1}${imageOptions(b).caption ? `: ${imageOptions(b).caption}` : ""}`, src: `/modules/${moduleId}/lessons/${lessonId}/blocks/${b.id}/content` }))} />
+                      <BlockCard key={block.id} moduleId={moduleId} lessonId={lessonId} block={block} busy={busy} run={run} aiAllowed={course.status === "draft"} images={blocks.filter((b) => b.type === "image" && b.contentKey).map((b, i) => ({ id: b.id, label: `Picture ${i + 1}${imageOptions(b).caption ? `: ${imageOptions(b).caption}` : ""}`, src: `/modules/${moduleId}/lessons/${lessonId}/blocks/${b.id}/content` }))} />
                     ))}
                   </div>
                 </SortableContext>

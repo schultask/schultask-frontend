@@ -172,6 +172,7 @@ export type Course = {
   status: CourseStatus;
   aiGenerated: boolean;
   thumbnailKey: string | null;
+  learnerStartedAt?: string | null; // set once a learner started: the course cannot be edited any more
   repeatEveryMonths?: number | null; // mandatory courses start again this many months after completion
   createdBy: string;
   createdAt: string;

@@ -10,6 +10,7 @@ import { ChatToolsMenu } from "@/components/admin/chat-tools-menu";
 import type { Course } from "@/types/shared";
 import { useAuth } from "@/lib/auth-context";
 import { isManagerOrAdmin } from "@/lib/roles";
+import { CourseBlocked } from "@/components/admin/course-lock";
 import { useAiOutlineJob } from "@/lib/use-ai-outline-job";
 import { RequireAuth } from "@/components/require-auth";
 import { BuilderHeaderBar } from "@/components/builder-header-bar";
@@ -188,6 +189,8 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
     const transcript = messages.map((m) => `${m.role === "user" ? "Expert" : "AI"}: ${m.content}`).join("\n\n");
     outlineJob.generate(courseId, { description: transcript }, () => router.push(`/admin/courses/${courseId}`));
   }
+
+  if (course && (course.status !== "draft" || course.learnerStartedAt)) return <CourseBlocked course={course} />;
 
   return (
       <div className="flex min-h-0 flex-1 flex-col">
