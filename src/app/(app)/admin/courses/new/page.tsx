@@ -51,7 +51,7 @@ function NewCourseContent() {
         <main className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 py-16">
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">New course</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Give it a title to start — you can build it manually or hand it to AI Course Studio/Authoring
+            Give it a title to start — you can build it manually or hand it to the AI author
             once you&rsquo;re inside.
           </p>
 
@@ -76,7 +76,7 @@ function NewCourseContent() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     disabled={creating}
-                    placeholder="What should this course cover? Optional — helps AI Course Studio later if you use it."
+                    placeholder="What should this course cover? Optional — helps the AI author later if you use it."
                   />
                 </div>
 

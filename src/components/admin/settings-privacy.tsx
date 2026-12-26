@@ -121,7 +121,7 @@ function Form({ initial, canEdit }: { initial: PrivacySettings; canEdit: boolean
 
       <SettingsCard title="AI use" subtitle="Control what AI may do with your content.">
         <div className="divide-y divide-border">
-          <SettingRow title="Allow AI course drafting" text="Admins can create drafts with AI Course Studio.">
+          <SettingRow title="Allow AI course drafting" text="Admins can create drafts with the AI author.">
             <Switch label="Allow AI course drafting" checked={f.ai.draftingEnabled} disabled={!canEdit} onChange={(v) => setF({ ...f, ai: { ...f.ai, draftingEnabled: v } })} />
           </SettingRow>
           <SettingRow title="Allow uploaded documents as source" text="Uploaded files are used once and not stored by the AI service.">

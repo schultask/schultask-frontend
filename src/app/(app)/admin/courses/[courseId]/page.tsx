@@ -33,6 +33,7 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  ClipboardCheck,
 } from "lucide-react";
 import type { Course, CourseModule, Lesson, LessonContentType } from "@/types/shared";
 import { useAuth } from "@/lib/auth-context";
@@ -384,7 +385,32 @@ function BuilderContent({ courseId }: { courseId: string }) {
                 </Badge>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {course.status === "draft" && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <Sparkles />
+                      AI author
+                      <ChevronDown />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem asChild>
+                      <Link href={`/admin/courses/${courseId}/ai-author`}>
+                        <MessageSquareText />
+                        Chat about this course
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href={`/admin/studio/${courseId}`}>
+                        <ClipboardCheck />
+                        Review the draft
+                      </Link>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               {viewActions}
               {course.status === "draft" && (
                 <Button
@@ -517,43 +543,6 @@ function BuilderContent({ courseId }: { courseId: string }) {
               })}
             </CardContent>
           </Card>
-
-          {course.status === "draft" && (
-            <>
-            <Card>
-              <CardHeader>
-                <CardTitle>AI Course Studio</CardTitle>
-                <CardDescription>
-                  Edit this course in AI Course Studio: outline, lesson text, an AI assistant, quality checks and
-                  publishing in one place.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="secondary" size="sm" asChild className="w-full">
-                  <Link href={`/admin/studio/${courseId}`}>
-                    <Sparkles />
-                    Open AI Course Studio
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>AI Authoring</CardTitle>
-                <CardDescription>Chat with an AI to build this course from what you know.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="secondary" size="sm" asChild className="w-full">
-                  <Link href={`/admin/courses/${courseId}/ai-author`}>
-                    <MessageSquareText />
-                    Start conversation
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-            </>
-          )}
 
           <CourseRepeat courseId={courseId} months={course.repeatEveryMonths ?? null} />
           <CourseLearners courseId={courseId} />

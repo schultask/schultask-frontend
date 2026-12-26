@@ -7,7 +7,7 @@ import { StudioHomeScreen } from "@/components/admin/studio-home";
 
 function Content() {
   const { user } = useAuth();
-  if (!isManagerOrAdmin(user)) return <p className="p-8 text-sm text-muted-foreground">Course Studio is only available to managers and admins.</p>;
+  if (!isManagerOrAdmin(user)) return <p className="p-8 text-sm text-muted-foreground">The AI author is only available to managers and admins.</p>;
   return <StudioHomeScreen />;
 }
 

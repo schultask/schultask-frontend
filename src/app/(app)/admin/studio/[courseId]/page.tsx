@@ -14,7 +14,7 @@ import type { Course } from "@/types/shared";
 function Content({ courseId }: { courseId: string }) {
   const { user } = useAuth();
   const job = useSearchParams().get("job");
-  if (!isManagerOrAdmin(user)) return <p className="p-8 text-sm text-muted-foreground">Course Studio is only available to managers and admins.</p>;
+  if (!isManagerOrAdmin(user)) return <p className="p-8 text-sm text-muted-foreground">The AI author is only available to managers and admins.</p>;
   return job ? <StudioDraftScreen courseId={courseId} jobId={job} /> : <DraftOnly courseId={courseId} />;
 }
 

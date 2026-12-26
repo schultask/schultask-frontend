@@ -195,7 +195,7 @@ function AiAuthorContent({ courseId }: { courseId: string }) {
   return (
       <div className="flex min-h-0 flex-1 flex-col">
         <BuilderHeaderBar>
-          <BuilderBreadcrumb trail={[{ label: course?.title ?? "…", href: `/admin/courses/${courseId}` }, { label: "AI Authoring" }]} />
+          <BuilderBreadcrumb trail={[{ label: course?.title ?? "…", href: `/admin/courses/${courseId}` }, { label: "AI author chat" }]} />
         </BuilderHeaderBar>
 
         <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden px-6 py-6">

@@ -86,8 +86,8 @@ export function StudioDraftScreen({ courseId, jobId, title }: { courseId: string
   return (
     <div className="flex flex-1 flex-col">
       <StudioHeader
-        title="AI Course Studio"
-        trail={[{ label: title ?? "New course" }, { label: "AI Course Studio" }]}
+        title="AI author"
+        trail={[{ label: title ?? "New course" }, { label: "AI author" }]}
         right={
           <button type="button" onClick={cancel} className={outlineBtn}>
             <X className="size-4" aria-hidden /> Cancel
