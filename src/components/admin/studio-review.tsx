@@ -265,7 +265,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
   if (failed && !review)
     return (
       <div className="flex flex-1 flex-col">
-        <StudioHeader title="AI Course Studio" trail={[{ label: "AI Course Studio" }]} />
+        <StudioHeader title="AI author" trail={[{ label: "AI author" }]} />
         <div className="mx-auto flex w-full max-w-336 flex-col gap-6 p-4 sm:p-8">
         <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-6 py-14 text-center">
           <AlertCircle className="size-6 text-destructive" aria-hidden />
@@ -293,7 +293,7 @@ export function StudioReviewScreen({ courseId }: { courseId: string }) {
     <div className="flex flex-1 flex-col">
       <StudioHeader
         title={review.title}
-        trail={[{ label: review.title, href: `/admin/courses/${courseId}` }, { label: "AI Course Studio" }]}
+        trail={[{ label: review.title, href: `/admin/courses/${courseId}` }, { label: "AI author" }]}
         chip={review.status === "published" ? "Published" : review.aiGenerated ? "AI draft · review needed" : "Draft"}
         chipTone={chipTone ? "warning" : "neutral"}
         right={

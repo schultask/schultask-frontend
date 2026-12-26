@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { Course } from "@/types/shared";
 import { useAuth } from "@/lib/auth-context";
 import { isManagerOrAdmin } from "@/lib/roles";
@@ -12,9 +11,8 @@ import { CardGridSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { CourseCover } from "@/components/course-cover";
-import { Plus, Sparkles } from "lucide-react";
+import { NewCourseButton } from "@/components/admin/new-course-button";
 
 function BuilderHead({ actions }: { actions: React.ReactNode }) {
   return (
@@ -34,16 +32,7 @@ function BuilderLoading() {
     <PageFrame className="gap-6">
       <BuilderHead
         actions={
-          <div className="flex gap-2">
-            <Button variant="outline" disabled>
-              <Sparkles />
-              Course Studio
-            </Button>
-            <Button disabled>
-              <Plus />
-              New course
-            </Button>
-          </div>
+          <NewCourseButton />
         }
       />
       <CardGridSkeleton />
@@ -53,7 +42,6 @@ function BuilderLoading() {
 
 function BuilderContent() {
   const { authFetch } = useAuth();
-  const router = useRouter();
   const [courses, setCourses] = useState<Course[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,16 +55,7 @@ function BuilderContent() {
     <PageFrame className="gap-6">
       <BuilderHead
         actions={
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => router.push("/admin/studio")}>
-              <Sparkles />
-              Course Studio
-            </Button>
-            <Button onClick={() => router.push("/admin/courses/new")}>
-              <Plus />
-              New course
-            </Button>
-          </div>
+          <NewCourseButton />
         }
       />
 
@@ -87,11 +66,8 @@ function BuilderContent() {
           {courses && courses.length === 0 && (
             <Card className="flex flex-col items-center gap-2 p-10 text-center">
               <p className="text-sm font-medium text-foreground">No courses yet</p>
-              <p className="text-sm text-muted-foreground">Create one manually, or generate a draft with AI.</p>
-              <Button className="mt-2" onClick={() => router.push("/admin/courses/new")}>
-                <Plus />
-                New course
-              </Button>
+              <p className="text-sm text-muted-foreground">Write it yourself, or let the AI author draft it.</p>
+              <NewCourseButton className="mt-2" />
             </Card>
           )}
 

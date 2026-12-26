@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The animate-in / animate-out classes of the shadcn dialog, menu, select and sheet. */
+@import "tw-animate-css";
 
 /* Manual light/dark toggle (see components/theme-toggle.tsx), not OS
    prefers-color-scheme — the toggle sets/removes `.dark` on <html> (see the
@@ -436,5 +438,12 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .glow-wave {
     animation: glow-in 1.4s ease-out both, glow-drift var(--drift) ease-in-out infinite alternate;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data-\[state\=open\]\:animate-in[data-state="open"],
+  .data-\[state\=closed\]\:animate-out[data-state="closed"] {
+    animation-duration: 1ms;
   }
 }

@@ -15,7 +15,7 @@ const COPY: Record<OnboardingStep, { title: string; text: string; minutes: numbe
   add_team: { title: "Add your team", text: "Invite people one by one or from a CSV file.", minutes: 3, action: { label: "Add people", href: "/admin/people" } },
   pick_course: {
     title: "Pick a first course",
-    text: "Start with a ready-made course from the catalog, or let Course Studio draft one from a document.",
+    text: "Start with a ready-made course from the catalog, or let the AI author draft one from a document.",
     minutes: 4,
     action: { label: "Browse catalog", href: "/catalog" },
   },
@@ -107,7 +107,7 @@ export function Onboarding({ state, now, onSkip }: { state: OnboardingState; now
         <p className="flex items-center gap-2 text-[13px]">
           <span className="text-muted-foreground">Prefer your own material?</span>
           <Link href="/admin/courses" className="font-semibold text-primary hover:underline">
-            Open Course Studio
+            Open AI author
           </Link>
         </p>
         <p className="text-xs text-muted-foreground">

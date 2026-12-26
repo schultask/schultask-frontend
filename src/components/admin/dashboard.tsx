@@ -418,7 +418,7 @@ function Loaded({ data, error }: { data: Data | null; error: string | null }) {
             <section className="flex flex-col gap-2.5 rounded-2xl bg-primary-tint p-5">
               <p className="flex items-center gap-2 text-[13px] font-semibold text-primary">
                 <Sparkles className="size-4.5" strokeWidth={1.75} aria-hidden />
-                Course Studio
+                AI author
               </p>
               <p className="text-[15px] leading-snug font-semibold text-foreground">
                 {drafts} AI {drafts === 1 ? "draft is" : "drafts are"} waiting for your review.

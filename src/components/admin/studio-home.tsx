@@ -116,7 +116,7 @@ export function StudioHomeScreen() {
       const res = await authFetch<AiDraftStart>("/courses/ai-draft", { method: "POST", body });
       router.push(`/admin/studio/${res.courseId}?job=${res.jobId}`);
     } catch (e) {
-      setError(e instanceof ApiError && e.status === 404 ? "Course Studio is not available on this server yet." : e instanceof ApiError ? e.message : "Couldn’t start the draft. Try again.");
+      setError(e instanceof ApiError && e.status === 404 ? "AI author is not available on this server yet." : e instanceof ApiError ? e.message : "Couldn’t start the draft. Try again.");
       throw e;
     }
   });
@@ -129,8 +129,8 @@ export function StudioHomeScreen() {
   return (
     <div className="flex flex-1 flex-col">
       <StudioHeader
-        title="AI Course Studio"
-        trail={[{ label: "AI Course Studio" }]}
+        title="AI author"
+        trail={[{ label: "AI author" }]}
         right={
           <a href="#drafts" className={outlineBtn}>
             <FileText className="size-4" aria-hidden /> My drafts
@@ -143,10 +143,10 @@ export function StudioHomeScreen() {
         <span aria-hidden className="pointer-events-none absolute -top-47.5 left-190 size-115 rounded-full bg-white/8" />
         <span aria-hidden className="pointer-events-none absolute top-52.5 left-225 size-60 rounded-full bg-white/8" />
         <span className="relative flex items-center gap-1.5 rounded-full bg-white/18 px-3 py-1.25 text-xs font-medium">
-          <Sparkles className="size-3.25" aria-hidden /> Course Studio · AI
+          <Sparkles className="size-3.25" aria-hidden /> AI author
         </span>
         <h2 className="relative text-[28px] leading-tight font-bold tracking-tight sm:text-4xl">What should your team learn?</h2>
-        <p className="relative max-w-160 text-[15px] leading-5.75 text-white/84">Describe a topic or attach your own policies. Course Studio drafts modules, lessons and a quiz in about a minute. You review and edit everything before it goes live.</p>
+        <p className="relative max-w-160 text-[15px] leading-5.75 text-white/84">Describe a topic or attach your own policies. AI author drafts modules, lessons and a quiz in about a minute. You review and edit everything before it goes live.</p>
         <div className="relative flex w-full max-w-195 flex-col gap-4 rounded-2xl bg-card p-5 text-foreground">
           <textarea ref={briefRef} value={brief} onChange={(e) => setBrief(e.target.value)} rows={2} aria-label="Describe the course" placeholder="e.g. Practical AI use at work: writing good prompts, protecting customer data and checking AI output." className="min-h-12 w-full resize-none bg-transparent text-[15px] leading-6 outline-none placeholder:text-muted-foreground" />
           <div className="flex flex-wrap gap-2">
