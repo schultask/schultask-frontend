@@ -55,6 +55,7 @@ import { ProtectedMedia } from "@/components/protected-media";
 import { CourseCover } from "@/components/course-cover";
 import { CourseLearners } from "@/components/admin/course-learners";
 import { CourseRepeat } from "@/components/admin/course-repeat";
+import { LockedEditButton } from "@/components/admin/course-lock";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -233,6 +234,80 @@ function BuilderContent({ courseId }: { courseId: string }) {
   }
 
   const modules = [...course.modules].sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const viewActions = (
+    <>
+      <Button variant="secondary" size="sm" asChild>
+        <Link href={`/admin/courses/${courseId}/preview`} target="_blank" rel="noreferrer">
+          <Eye />
+          Preview
+        </Link>
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="secondary" size="sm" disabled={exporting}>
+            <Download />
+            Export
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={handleExportScorm}>
+            <FileArchive />
+            SCORM 1.2 (.zip)
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled>
+            <FileArchive />
+            H5P — coming soon
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+
+  // Learners started this course: it can be read, copied and assigned, but not edited.
+  if (course.learnerStartedAt) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <CourseBreadcrumb current={course.title} />
+        <div className="mx-auto flex w-full max-w-336 flex-col gap-8 p-4 sm:p-8 lg:flex-row lg:items-start">
+          <div className="w-full min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <StatusBadge status={course.status}>{course.status}</StatusBadge>
+              <div className="flex items-center gap-2">
+                {viewActions}
+                <LockedEditButton courseId={courseId} />
+              </div>
+            </div>
+            {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+            <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-foreground">{course.title}</h1>
+            {course.description && <p className="mt-1 text-sm text-muted-foreground">{course.description}</p>}
+            <h2 className="mt-8 text-sm font-medium text-muted-foreground">Modules</h2>
+            <div className="mt-3 flex flex-col gap-3">
+              {modules.map((module) => (
+                <Card key={module.id}>
+                  <CardHeader>
+                    <CardTitle>{module.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+                      {[...module.lessons].sort((a, b) => a.sortOrder - b.sortOrder).map((lesson) => (
+                        <li key={lesson.id}>{lesson.title}</li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+          <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-72">
+            <CourseRepeat courseId={courseId} months={course.repeatEveryMonths ?? null} />
+            <CourseLearners courseId={courseId} />
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
   const allExpanded = modules.length > 0 && modules.every((m) => expandedModules.has(m.id));
 
   function handleModuleDragEnd(event: DragEndEvent) {
@@ -310,30 +385,7 @@ function BuilderContent({ courseId }: { courseId: string }) {
               )}
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="secondary" size="sm" asChild>
-                <Link href={`/admin/courses/${courseId}/preview`} target="_blank" rel="noreferrer">
-                  <Eye />
-                  Preview
-                </Link>
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="sm" disabled={exporting}>
-                    <Download />
-                    Export
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={handleExportScorm}>
-                    <FileArchive />
-                    SCORM 1.2 (.zip)
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled>
-                    <FileArchive />
-                    H5P — coming soon
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {viewActions}
               {course.status === "draft" && (
                 <Button
                   disabled={busy || modules.length === 0}
@@ -466,38 +518,42 @@ function BuilderContent({ courseId }: { courseId: string }) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>AI Course Studio</CardTitle>
-              <CardDescription>
-                Edit this course in AI Course Studio: outline, lesson text, an AI assistant, quality checks and
-                publishing in one place.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button variant="secondary" size="sm" asChild className="w-full">
-                <Link href={`/admin/studio/${courseId}`}>
-                  <Sparkles />
-                  Open AI Course Studio
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+          {course.status === "draft" && (
+            <>
+            <Card>
+              <CardHeader>
+                <CardTitle>AI Course Studio</CardTitle>
+                <CardDescription>
+                  Edit this course in AI Course Studio: outline, lesson text, an AI assistant, quality checks and
+                  publishing in one place.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button variant="secondary" size="sm" asChild className="w-full">
+                  <Link href={`/admin/studio/${courseId}`}>
+                    <Sparkles />
+                    Open AI Course Studio
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>AI Authoring</CardTitle>
-              <CardDescription>Chat with an AI to build this course from what you know.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button variant="secondary" size="sm" asChild className="w-full">
-                <Link href={`/admin/courses/${courseId}/ai-author`}>
-                  <MessageSquareText />
-                  Start conversation
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>AI Authoring</CardTitle>
+                <CardDescription>Chat with an AI to build this course from what you know.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button variant="secondary" size="sm" asChild className="w-full">
+                  <Link href={`/admin/courses/${courseId}/ai-author`}>
+                    <MessageSquareText />
+                    Start conversation
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+            </>
+          )}
 
           <CourseRepeat courseId={courseId} months={course.repeatEveryMonths ?? null} />
           <CourseLearners courseId={courseId} />
